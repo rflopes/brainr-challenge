@@ -198,19 +198,72 @@ O ecrã `quality-inspection` tem a mesma forma: um `heading` e um `form` que sub
 
 **Blocos**
 - `heading`: título do ecrã (`text`).
+- `notice`: aviso informativo mostrado ao operador (`text`).
 - `form`: formulário que cria um registo. `submit` indica o endpoint, o método e o formato de erro (`error-list` ou `field-map`). `fields` é a lista ordenada de campos.
 
 **Campos**
-- `type`: `number`, `date` ou `select`.
+- `type`: `number`, `date`, `select` ou `text`.
 - `name`: nome do valor enviado na submissão.
 - `label`: texto mostrado.
 - `required`: se o campo é obrigatório.
 - `defaultValue`: valor inicial, literal ou um token de valor (`{ "$token": "today" }` é a data de hoje).
 - `validation`: regras `min`, `max`, `minLength`, `maxLength` e `pattern`. Cada regra é um valor ou `{ value, message }`, com a mensagem a mostrar.
 - `props`: propriedades específicas do tipo:
-  - `number`: `step`.
+  - `number`: `step`. Aceita as regras `min` e `max`.
+  - `text`: sem props. Aceita as regras `minLength`, `maxLength` e `pattern` (expressão regular, aplicada tal como vem: use `^` e `$` para validar o valor inteiro).
   - `select`: as opções vêm de uma de duas fontes, nunca das duas:
     - `dataSource`, com o `endpoint` de onde vêm as opções e as chaves do valor (`valueKey`) e do texto (`labelKey`);
     - `options`, uma lista fixa e não vazia de `{ value, label }`, com valores sem repetições.
 
 Os endpoints de `submit` e `dataSource` têm de ser caminhos relativos que começam por `/api/`, sem `..` (nem codificado, como `%2e%2e`), barras invertidas, query string ou outro domínio. Um endpoint que não cumpra isto torna a definição do bloco inválida, e o bloco mostra o erro.
+
+### Cliente (`X-Customer-Id`)
+
+Todos os pedidos levam o cabeçalho `X-Customer-Id` com o cliente atual. Na demo, este cabeçalho substitui a autenticação: o frontend escolhe o cliente num seletor e nunca o passa no URL nem no corpo. Sem cabeçalho, ou com um cliente desconhecido, o servidor usa o cliente `default`.
+
+O servidor resolve por cliente:
+- `GET /api/screens`: a navegação do cliente ou, se não tiver uma própria, a do cliente `default`.
+- `GET /api/screens/:id`: a definição de página completa do cliente para esse ecrã ou, se não tiver uma variante própria, a do cliente `default`. As definições não são fundidas: cada variante é completa.
+
+O cliente `acme` tem uma variante do ecrã `production-order`: acrescenta um bloco `notice` sobre a capacidade da fábrica e o campo obrigatório `batchNumber`:
+
+```json
+{
+  "type": "text",
+  "name": "batchNumber",
+  "label": "Batch number",
+  "required": true,
+  "validation": { "pattern": { "value": "^[A-Z]{2}-\\d{4}$", "message": "Batch number must look like AB-1234." } }
+}
+```
+
+### `POST /api/production-orders`: campos personalizados e `attributes`
+
+Além dos campos padrão, o pedido pode trazer os campos personalizados do cliente. O servidor valida-os e guarda os seus valores em `attributes`, no registo. Campos que não são padrão nem personalizados do cliente são ignorados.
+
+**Pedido** (cliente `acme`)
+```json
+{ "productCode": "PRD-A", "quantity": 100, "productionDate": "2026-12-11", "batchNumber": "AB-1234" }
+```
+
+**201 Created**: a resposta inclui sempre `attributes` (vazio quando o cliente não tem campos personalizados).
+```json
+{
+  "id": "PO-00001",
+  "productCode": "PRD-A",
+  "quantity": 100,
+  "productionDate": "2026-12-11",
+  "attributes": { "batchNumber": "AB-1234" },
+  "createdAt": "2026-12-11T09:30:00.000Z"
+}
+```
+
+**422 Unprocessable Entity**: um campo personalizado inválido gera um erro no formato habitual.
+```json
+{ "errors": [{ "field": "batchNumber", "code": "INVALID_BATCH_NUMBER", "message": "Batch number must look like AB-1234." }] }
+```
+
+`POST /api/quality-inspections` segue a mesma regra: os campos personalizados do cliente ficam em `attributes` e os inválidos dão um erro em `fieldErrors`. A resposta 201 inclui sempre `attributes`. Hoje nenhum cliente tem campos personalizados para inspeções, por isso fica vazio.
+
+Campos personalizados por cliente:
+- `acme`: `batchNumber`, obrigatório, no formato `AA-0000` (duas letras maiúsculas, hífen, quatro dígitos). Código de erro: `INVALID_BATCH_NUMBER`.

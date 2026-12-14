@@ -5,12 +5,21 @@ function rule<T extends z.ZodType>(value: T) {
   return z.union([value, z.strictObject({ value, message: z.string() })]);
 }
 
+function isValidRegExp(pattern: string): boolean {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const validationSchema = z.strictObject({
   min: rule(z.number()).optional(),
   max: rule(z.number()).optional(),
   minLength: rule(z.int().nonnegative()).optional(),
   maxLength: rule(z.int().nonnegative()).optional(),
-  pattern: rule(z.string()).optional(),
+  pattern: rule(z.string().refine(isValidRegExp, { error: 'Must be a valid regular expression' })).optional(),
 });
 
 export const fieldDefinitionSchema = z.strictObject({

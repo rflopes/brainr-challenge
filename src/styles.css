@@ -284,3 +284,31 @@ body {
 .block-error p {
   white-space: pre-line;
 }
+
+/* Customer picker ---------------------------------------------------------- */
+.customer-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-x-short);
+  margin-left: auto;
+  font-size: var(--text-300);
+  color: var(--text-white);
+}
+
+.customer-picker select {
+  font: inherit;
+  height: 28px;
+  border-radius: var(--corner-radius-medium);
+}
+
+/* Notice ------------------------------------------------------------------- */
+.notice {
+  background: var(--semantic-information-light);
+  border-color: var(--semantic-information-main);
+  color: var(--text-main);
+  margin: var(--spacing-x-short) 0;
+}
+
+.notice p {
+  margin: 0;
+}

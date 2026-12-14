@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { todayIso } from '@/mock-server/db';
+import { describe, expect, it, vi, type MockInstance } from 'vitest';
+import { db, todayIso } from '@/mock-server/db';
 import { renderApp } from '@/test/renderApp';
 
 describe('Production Order', () => {
@@ -283,5 +283,105 @@ describe('Navigation', () => {
       expect(await screen.findByRole('navigation')).toBeInTheDocument();
       expect(await screen.findByRole('heading', { name: 'Production Order' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('Customers', () => {
+  const PLANT_CAPACITY_NOTICE = /at most 5000 units of a product per day/;
+
+  function customerHeaders(fetchSpy: MockInstance<typeof fetch>) {
+    return fetchSpy.mock.calls.map(([, init]) => new Headers(init?.headers).get('X-Customer-Id'));
+  }
+
+  async function switchToAcme(user: ReturnType<typeof renderApp>['user']) {
+    await user.selectOptions(await screen.findByLabelText('Customer'), 'ACME');
+  }
+
+  it('shows the default Customer exactly today\'s Production Order', async () => {
+    const { openScreen } = renderApp();
+    await openScreen('Production Order');
+
+    expect(await screen.findByLabelText('Quantity')).toBeInTheDocument();
+    expect(screen.getByLabelText('Customer')).toHaveDisplayValue('Default');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Batch number')).not.toBeInTheDocument();
+  });
+
+  it('sends the Customer on every request', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    await screen.findByLabelText('Quantity');
+
+    expect(new Set(customerHeaders(fetchSpy))).toEqual(new Set(['default']));
+
+    fetchSpy.mockClear();
+    await switchToAcme(user);
+    await screen.findByLabelText('Batch number');
+
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(new Set(customerHeaders(fetchSpy))).toEqual(new Set(['acme']));
+  });
+
+  it('falls back to the default Customer when the stored one is unknown', async () => {
+    localStorage.setItem('customerId', 'ghost');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { openScreen } = renderApp();
+    await openScreen('Production Order');
+    await screen.findByLabelText('Quantity');
+
+    expect(screen.getByLabelText('Customer')).toHaveDisplayValue('Default');
+    expect(new Set(customerHeaders(fetchSpy))).toEqual(new Set(['default']));
+  });
+
+  it('reloads the Navigation and the current Screen when switching to acme', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    await screen.findByLabelText('Quantity');
+    fetchSpy.mockClear();
+
+    await switchToAcme(user);
+
+    expect(await screen.findByRole('note')).toHaveTextContent(PLANT_CAPACITY_NOTICE);
+    expect(screen.getByLabelText('Batch number')).toHaveValue('');
+    expect(screen.getByRole('link', { name: 'Production Order' })).toHaveAttribute('aria-current', 'page');
+    const requested = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(requested).toEqual(expect.arrayContaining(['/api/screens', '/api/screens/production-order']));
+  });
+
+  it('checks the batchNumber in the client before submitting', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    await switchToAcme(user);
+    const batchNumber = await screen.findByLabelText('Batch number');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Batch number is required')).toBeInTheDocument();
+    expect(batchNumber).toHaveFocus();
+
+    await user.type(batchNumber, 'ab-12');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Batch number must look like AB-1234.')).toBeInTheDocument();
+    expect(batchNumber).toHaveAccessibleDescription('Batch number must look like AB-1234.');
+
+    const submissions = fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(submissions).toHaveLength(0);
+  });
+
+  it('saves an acme Production Order with its batchNumber in attributes', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    await switchToAcme(user);
+
+    await user.type(await screen.findByLabelText('Batch number'), 'AB-1234');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.getByLabelText('Batch number')).toHaveValue('AB-1234');
+    expect(db.productionOrders).toEqual([
+      expect.objectContaining({ productCode: 'PRD-A', quantity: 100, attributes: { batchNumber: 'AB-1234' } }),
+    ]);
   });
 });

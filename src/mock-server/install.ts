@@ -9,6 +9,7 @@
 
 import { matchPath } from 'react-router';
 import { db } from '@/mock-server/db';
+import { DEFAULT_CUSTOMER } from '@/mock-server/customers';
 import { routes, type MockResponse } from '@/mock-server/routes';
 
 export interface MockServerOptions {
@@ -34,6 +35,11 @@ async function readBody(input: RequestInfo | URL, init?: RequestInit): Promise<u
   } catch {
     return undefined;
   }
+}
+
+function readCustomerId(input: RequestInfo | URL, init?: RequestInit): string {
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  return headers.get('X-Customer-Id') || DEFAULT_CUSTOMER;
 }
 
 function toResponse({ status, body }: MockResponse): Response {
@@ -80,7 +86,14 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
 
     try {
       return toResponse(
-        match.route.handle({ method, path: url.pathname, params: match.pathMatch.params, query: url.searchParams, body }),
+        match.route.handle({
+          method,
+          path: url.pathname,
+          params: match.pathMatch.params,
+          query: url.searchParams,
+          body,
+          customerId: readCustomerId(input, init),
+        }),
       );
     } catch (error) {
       console.error('[mock-server]', error);

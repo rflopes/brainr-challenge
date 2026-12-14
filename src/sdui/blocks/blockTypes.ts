@@ -3,11 +3,13 @@ import { z } from 'zod';
 import { registerBlockType, type RegisteredBlockType } from '@/sdui/blocks/blockType';
 import { formBlock } from '@/sdui/blocks/formBlock';
 import { headingBlock } from '@/sdui/blocks/headingBlock';
+import { noticeBlock } from '@/sdui/blocks/noticeBlock';
 import { ownValue } from '@/utils/ownValue';
 import type { Result } from '@/utils/result';
 
 const blockTypes: Record<string, RegisteredBlockType> = {
   heading: registerBlockType(headingBlock),
+  notice: registerBlockType(noticeBlock),
   form: registerBlockType(formBlock),
 };
 

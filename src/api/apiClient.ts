@@ -1,4 +1,5 @@
 import { apiPathSchema } from '@/api/apiPathSchema';
+import { currentCustomerId } from '@/api/customerSession';
 
 type RequestMethod = 'GET' | 'POST';
 
@@ -34,7 +35,10 @@ async function request(method: RequestMethod, path: string, body?: unknown): Pro
   assertApiPath(path);
   const response = await fetch(path, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: {
+      'X-Customer-Id': currentCustomerId(),
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const responseBody = await readBody(response);

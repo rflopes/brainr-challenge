@@ -31,3 +31,23 @@ describe('select Field Type', () => {
     expect(!prepared.ok && prepared.error).toMatch(/^Invalid Field "result"/);
   });
 });
+
+describe('text Field Type', () => {
+  const text = { type: 'text', name: 'batchNumber', label: 'Batch number' };
+
+  it('accepts the length and pattern rules', () => {
+    const validation = { minLength: 2, maxLength: 7, pattern: { value: '^[A-Z]{2}-\\d{4}$', message: 'Bad.' } };
+
+    expect(prepareField({ ...text, validation }).ok).toBe(true);
+  });
+
+  it.each([
+    ['an invalid regular expression', { pattern: '[A-Z' }, /valid regular expression/],
+    ['a rule it does not support', { min: 1 }, /text does not support min/],
+  ])('rejects %s', (_, validation, message) => {
+    const prepared = prepareField({ ...text, validation });
+
+    expect(prepared.ok).toBe(false);
+    expect(!prepared.ok && prepared.error).toMatch(message);
+  });
+});

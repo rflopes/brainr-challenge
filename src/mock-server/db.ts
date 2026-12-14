@@ -1,6 +1,7 @@
 // In-memory "database" for the simulated backend.
 // Data is lost on page reload.
 
+import { DEFAULT_CUSTOMER } from '@/mock-server/customers';
 import { pageDefinitions } from '@/mock-server/pageDefinitions';
 
 export interface Product {
@@ -13,6 +14,8 @@ export interface ProductionOrderRecord {
   productCode: string;
   quantity: number;
   productionDate: string; // YYYY-MM-DD
+  /** Values of the Customer's Custom Fields. */
+  attributes: Record<string, unknown>;
   createdAt: string; // ISO timestamp
 }
 
@@ -28,12 +31,16 @@ export interface QualityInspectionRecord {
   productCode: string;
   result: InspectionResult;
   inspectionDate: string; // YYYY-MM-DD
+  /** Values of the Customer's Custom Fields. */
+  attributes: Record<string, unknown>;
   createdAt: string; // ISO timestamp
 }
 
 interface Db {
-  screens: Screen[];
-  pageDefinitions: Record<string, unknown>;
+  /** Navigation per Customer; Customers without their own get the default one. */
+  navigation: Record<string, Screen[]>;
+  /** Page Definitions per Customer and Screen; missing ones fall back to the default Customer's. */
+  pageDefinitions: Record<string, Record<string, unknown>>;
   /** Paths that answer 503, to simulate a backend outage. */
   outages: Set<string>;
   products: Product[];
@@ -43,10 +50,12 @@ interface Db {
 
 function seed(): Db {
   return {
-    screens: [
-      { id: 'production-order', title: 'Production Order' },
-      { id: 'quality-inspection', title: 'Quality Inspection' },
-    ],
+    navigation: {
+      [DEFAULT_CUSTOMER]: [
+        { id: 'production-order', title: 'Production Order' },
+        { id: 'quality-inspection', title: 'Quality Inspection' },
+      ],
+    },
     pageDefinitions: structuredClone(pageDefinitions),
     outages: new Set(),
     products: [

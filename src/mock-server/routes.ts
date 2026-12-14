@@ -5,6 +5,8 @@
 // different times, so their error formats differ. This is a known legacy
 // inconsistency of the backend and is not expected to change soon.
 
+import { readCustomFields } from '@/mock-server/customFields';
+import { DEFAULT_CUSTOMER, forCustomer, ownEntry } from '@/mock-server/customers';
 import { db, nextId, todayIso, type InspectionResult } from '@/mock-server/db';
 
 export interface MockResponse {
@@ -18,6 +20,8 @@ export interface MockRequest {
   params: Record<string, string | undefined>;
   query: URLSearchParams;
   body: unknown;
+  /** The Customer resolved from the request's X-Customer-Id header (ADR-0005). */
+  customerId: string;
 }
 
 export interface Route {
@@ -42,7 +46,10 @@ function productExists(code: unknown): boolean {
 const listScreens: Route = {
   method: 'GET',
   path: '/api/screens',
-  handle: () => ({ status: 200, body: db.screens }),
+  handle: ({ customerId }) => ({
+    status: 200,
+    body: forCustomer(db.navigation, customerId),
+  }),
 };
 
 // ---------------------------------------------------------------------------
@@ -51,9 +58,11 @@ const listScreens: Route = {
 const getPageDefinition: Route = {
   method: 'GET',
   path: '/api/screens/:id',
-  handle: ({ params }) => {
+  handle: ({ params, customerId }) => {
     const id = params.id ?? '';
-    const page = Object.hasOwn(db.pageDefinitions, id) ? db.pageDefinitions[id] : undefined;
+    const customerPages = ownEntry(db.pageDefinitions, customerId) ?? {};
+    const defaultPages = ownEntry(db.pageDefinitions, DEFAULT_CUSTOMER) ?? {};
+    const page = ownEntry(customerPages, id) ?? ownEntry(defaultPages, id);
     if (!page) return { status: 404, body: { message: `Screen ${id} not found` } };
     return { status: 200, body: page };
   },
@@ -71,13 +80,14 @@ const listProducts: Route = {
 // ---------------------------------------------------------------------------
 // POST /api/production-orders
 // Errors: 422 / 409 with { errors: [{ field, code, message }] }
+// The Customer's Custom Fields are validated and stored in `attributes`.
 // ---------------------------------------------------------------------------
 const MAX_PLANT_CAPACITY = 5000;
 
 const createProductionOrder: Route = {
   method: 'POST',
   path: '/api/production-orders',
-  handle: ({ body }) => {
+  handle: ({ body, customerId }) => {
     const input = asRecord(body);
     const errors: { field: string | null; code: string; message: string }[] = [];
 
@@ -101,6 +111,11 @@ const createProductionOrder: Route = {
       errors.push({ field: 'productionDate', code: 'INVALID_DATE', message: 'Production date is required.' });
     } else if (productionDate < todayIso()) {
       errors.push({ field: 'productionDate', code: 'DATE_IN_PAST', message: 'Production date cannot be in the past.' });
+    }
+
+    const { attributes, invalid } = readCustomFields(customerId, 'productionOrder', input);
+    for (const { name, code, message } of invalid) {
+      errors.push({ field: name, code, message });
     }
 
     if (errors.length > 0) {
@@ -130,6 +145,7 @@ const createProductionOrder: Route = {
       productCode: input.productCode as string,
       quantity: quantity as number,
       productionDate: productionDate as string,
+      attributes,
       createdAt: new Date().toISOString(),
     };
     db.productionOrders.push(record);
@@ -141,13 +157,14 @@ const createProductionOrder: Route = {
 // POST /api/quality-inspections
 // Errors: 400 with { message, fieldErrors: { [field]: message } }
 //         409 with { message }
+// The Customer's Custom Fields are validated and stored in `attributes`.
 // ---------------------------------------------------------------------------
 const RESULTS: InspectionResult[] = ['APPROVED', 'REJECTED'];
 
 const createQualityInspection: Route = {
   method: 'POST',
   path: '/api/quality-inspections',
-  handle: ({ body }) => {
+  handle: ({ body, customerId }) => {
     const input = asRecord(body);
     const fieldErrors: Record<string, string> = {};
 
@@ -162,6 +179,10 @@ const createQualityInspection: Route = {
       fieldErrors.inspectionDate = 'Inspection date is required.';
     } else if (inspectionDate > todayIso()) {
       fieldErrors.inspectionDate = 'Inspection date cannot be in the future.';
+    }
+    const { attributes, invalid } = readCustomFields(customerId, 'qualityInspection', input);
+    for (const { name, message } of invalid) {
+      fieldErrors[name] = message;
     }
 
     if (Object.keys(fieldErrors).length > 0) {
@@ -185,6 +206,7 @@ const createQualityInspection: Route = {
       productCode: input.productCode as string,
       result: input.result as InspectionResult,
       inspectionDate: inspectionDate as string,
+      attributes,
       createdAt: new Date().toISOString(),
     };
     db.qualityInspections.push(record);

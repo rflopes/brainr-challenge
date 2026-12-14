@@ -2,14 +2,26 @@
 import { describe, expect, it } from 'vitest';
 import { todayIso } from '@/mock-server/db';
 
-async function post(path: string, body: unknown) {
+async function post(path: string, body: unknown, customerId?: string) {
   const response = await fetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...customerHeader(customerId) },
     body: JSON.stringify(body),
   });
   return { status: response.status, body: await response.json() };
 }
+
+async function get(path: string, customerId?: string) {
+  const response = await fetch(path, { headers: customerHeader(customerId) });
+  return { status: response.status, body: await response.json() };
+}
+
+function customerHeader(customerId: string | undefined): Record<string, string> {
+  return customerId === undefined ? {} : { 'X-Customer-Id': customerId };
+}
+
+const blockTypes = (page: { blocks: { type: string }[] }) => page.blocks.map((block) => block.type);
+const fieldNames = (form: { fields: { name: string }[] }) => form.fields.map((field) => field.name);
 
 describe('GET /api/screens', () => {
   it('returns the Navigation as an ordered list of Screens', async () => {
@@ -133,5 +145,84 @@ describe('POST /api/quality-inspections', () => {
     const res = await post('/api/quality-inspections', valid);
     expect(res.status).toBe(409);
     expect(typeof res.body.message).toBe('string');
+  });
+});
+
+describe('per-Customer resolution (X-Customer-Id)', () => {
+  it('gives every Customer the same Navigation, falling back to the default', async () => {
+    const byDefault = await get('/api/screens');
+
+    expect(await get('/api/screens', 'acme')).toEqual(byDefault);
+    expect(await get('/api/screens', 'unknown-customer')).toEqual(byDefault);
+  });
+
+  it('returns the acme Production Order with a notice and the batchNumber Custom Field', async () => {
+    const { status, body } = await get('/api/screens/production-order', 'acme');
+
+    expect(status).toBe(200);
+    expect(blockTypes(body)).toEqual(['heading', 'notice', 'form']);
+    expect(fieldNames(body.blocks[2])).toEqual(['productCode', 'quantity', 'productionDate', 'batchNumber']);
+    expect(body.blocks[2].fields[3]).toEqual({
+      type: 'text',
+      name: 'batchNumber',
+      label: 'Batch number',
+      required: true,
+      validation: { pattern: { value: '^[A-Z]{2}-\\d{4}$', message: 'Batch number must look like AB-1234.' } },
+    });
+  });
+
+  it('falls back to the default Page Definition when the Customer has no variant', async () => {
+    expect(await get('/api/screens/quality-inspection', 'acme')).toEqual(await get('/api/screens/quality-inspection'));
+    expect(await get('/api/screens/production-order', 'unknown-customer')).toEqual(
+      await get('/api/screens/production-order'),
+    );
+    expect(await get('/api/screens/production-order', 'default')).toEqual(await get('/api/screens/production-order'));
+  });
+});
+
+describe('POST /api/production-orders with Custom Fields', () => {
+  const valid = { productCode: 'PRD-A', quantity: 100, productionDate: todayIso() };
+
+  it('stores the Customer\'s Custom Field values in attributes', async () => {
+    const res = await post('/api/production-orders', { ...valid, batchNumber: 'AB-1234' }, 'acme');
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual(expect.objectContaining({ ...valid, attributes: { batchNumber: 'AB-1234' } }));
+    expect(res.body).not.toHaveProperty('batchNumber');
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['malformed', 'ab-12'],
+    ['not a string', 1234],
+  ])('returns 422 with a field error when batchNumber is %s', async (_, batchNumber) => {
+    const res = await post('/api/production-orders', { ...valid, batchNumber }, 'acme');
+
+    expect(res.status).toBe(422);
+    expect(res.body.errors).toEqual([
+      { field: 'batchNumber', code: 'INVALID_BATCH_NUMBER', message: 'Batch number must look like AB-1234.' },
+    ]);
+  });
+
+  it('returns empty attributes and ignores unknown fields for the default Customer', async () => {
+    const res = await post('/api/production-orders', { ...valid, batchNumber: 'AB-1234' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.attributes).toEqual({});
+    expect(res.body).not.toHaveProperty('batchNumber');
+  });
+});
+
+describe('POST /api/quality-inspections attributes', () => {
+  it('returns empty attributes when the Customer has no Custom Fields for it', async () => {
+    const res = await post(
+      '/api/quality-inspections',
+      { productCode: 'PRD-B', result: 'APPROVED', inspectionDate: todayIso(), notes: 'x' },
+      'acme',
+    );
+
+    expect(res.status).toBe(201);
+    expect(res.body.attributes).toEqual({});
+    expect(res.body).not.toHaveProperty('notes');
   });
 });

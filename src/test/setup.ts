@@ -8,6 +8,7 @@ installMockServer({ latencyMs: 0 });
 
 beforeEach(() => {
   resetDb();
+  localStorage.clear();
 });
 
 afterEach(() => {
