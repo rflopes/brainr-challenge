@@ -171,8 +171,25 @@ describe('per-Customer resolution (X-Customer-Id)', () => {
     });
   });
 
+  it('returns the acme Quality Inspection with the optional notes Custom Field', async () => {
+    const { status, body } = await get('/api/screens/quality-inspection', 'acme');
+
+    expect(status).toBe(200);
+    expect(blockTypes(body)).toEqual(['heading', 'form']);
+    expect(fieldNames(body.blocks[1])).toEqual(['productCode', 'result', 'inspectionDate', 'notes']);
+    expect(body.blocks[1].fields[3]).toEqual({
+      type: 'textarea',
+      name: 'notes',
+      label: 'Notes',
+      validation: { maxLength: { value: 500, message: 'Notes must have at most 500 characters.' } },
+      props: { rows: 4 },
+    });
+  });
+
   it('falls back to the default Page Definition when the Customer has no variant', async () => {
-    expect(await get('/api/screens/quality-inspection', 'acme')).toEqual(await get('/api/screens/quality-inspection'));
+    expect(await get('/api/screens/quality-inspection', 'unknown-customer')).toEqual(
+      await get('/api/screens/quality-inspection'),
+    );
     expect(await get('/api/screens/production-order', 'unknown-customer')).toEqual(
       await get('/api/screens/production-order'),
     );
@@ -192,16 +209,15 @@ describe('POST /api/production-orders with Custom Fields', () => {
   });
 
   it.each([
-    ['missing', undefined],
-    ['malformed', 'ab-12'],
-    ['not a string', 1234],
-  ])('returns 422 with a field error when batchNumber is %s', async (_, batchNumber) => {
+    ['missing', undefined, 'Batch number is required.'],
+    ['empty', '', 'Batch number is required.'],
+    ['malformed', 'ab-12', 'Batch number must look like AB-1234.'],
+    ['not a string', 1234, 'Batch number must be text.'],
+  ])('returns 422 with a field error when batchNumber is %s', async (_, batchNumber, message) => {
     const res = await post('/api/production-orders', { ...valid, batchNumber }, 'acme');
 
     expect(res.status).toBe(422);
-    expect(res.body.errors).toEqual([
-      { field: 'batchNumber', code: 'INVALID_BATCH_NUMBER', message: 'Batch number must look like AB-1234.' },
-    ]);
+    expect(res.body.errors).toEqual([{ field: 'batchNumber', code: 'INVALID_BATCH_NUMBER', message }]);
   });
 
   it('returns empty attributes and ignores unknown fields for the default Customer', async () => {
@@ -213,16 +229,41 @@ describe('POST /api/production-orders with Custom Fields', () => {
   });
 });
 
-describe('POST /api/quality-inspections attributes', () => {
-  it('returns empty attributes when the Customer has no Custom Fields for it', async () => {
-    const res = await post(
-      '/api/quality-inspections',
-      { productCode: 'PRD-B', result: 'APPROVED', inspectionDate: todayIso(), notes: 'x' },
-      'acme',
-    );
+describe('POST /api/quality-inspections with Custom Fields', () => {
+  const valid = { productCode: 'PRD-B', result: 'APPROVED', inspectionDate: todayIso() };
+
+  it('stores acme\'s notes in attributes', async () => {
+    const res = await post('/api/quality-inspections', { ...valid, notes: 'Scratch on the left panel.' }, 'acme');
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual(expect.objectContaining({ ...valid, attributes: { notes: 'Scratch on the left panel.' } }));
+    expect(res.body).not.toHaveProperty('notes');
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['empty', ''],
+  ])('accepts an inspection whose notes are %s, since they are optional', async (_, notes) => {
+    const res = await post('/api/quality-inspections', { ...valid, notes }, 'acme');
 
     expect(res.status).toBe(201);
     expect(res.body.attributes).toEqual({});
-    expect(res.body).not.toHaveProperty('notes');
+  });
+
+  it.each([
+    ['too long', 'x'.repeat(501), 'Notes must have at most 500 characters.'],
+    ['not a string', 42, 'Notes must be text.'],
+  ])('returns 400 with a field error when notes are %s', async (_, notes, message) => {
+    const res = await post('/api/quality-inspections', { ...valid, notes }, 'acme');
+
+    expect(res.status).toBe(400);
+    expect(res.body.fieldErrors).toEqual({ notes: message });
+  });
+
+  it('returns empty attributes and ignores notes for the default Customer', async () => {
+    const res = await post('/api/quality-inspections', { ...valid, notes: 'Ignored.' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.attributes).toEqual({});
   });
 });

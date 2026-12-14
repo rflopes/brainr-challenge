@@ -114,8 +114,8 @@ const createProductionOrder: Route = {
     }
 
     const { attributes, invalid } = readCustomFields(customerId, 'productionOrder', input);
-    for (const { name, code, message } of invalid) {
-      errors.push({ field: name, code, message });
+    for (const { field, message } of invalid) {
+      errors.push({ field: field.name, code: field.code, message });
     }
 
     if (errors.length > 0) {
@@ -181,8 +181,8 @@ const createQualityInspection: Route = {
       fieldErrors.inspectionDate = 'Inspection date cannot be in the future.';
     }
     const { attributes, invalid } = readCustomFields(customerId, 'qualityInspection', input);
-    for (const { name, message } of invalid) {
-      fieldErrors[name] = message;
+    for (const { field, message } of invalid) {
+      fieldErrors[field.name] = message;
     }
 
     if (Object.keys(fieldErrors).length > 0) {

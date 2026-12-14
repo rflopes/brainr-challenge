@@ -4,6 +4,7 @@ import { fieldDefinitionSchema } from '@/sdui/fields/fieldDefinition';
 import { registerFieldType, type PreparedField, type RegisteredFieldType } from '@/sdui/fields/fieldType';
 import { numberField } from '@/sdui/fields/numberField';
 import { selectField } from '@/sdui/fields/selectField';
+import { textareaField } from '@/sdui/fields/textareaField';
 import { textField } from '@/sdui/fields/textField';
 import { ownValue } from '@/utils/ownValue';
 import type { Result } from '@/utils/result';
@@ -13,6 +14,7 @@ const fieldTypes: Record<string, RegisteredFieldType> = {
   date: registerFieldType(dateField),
   select: registerFieldType(selectField),
   text: registerFieldType(textField),
+  textarea: registerFieldType(textareaField),
 };
 
 export function prepareField(input: unknown): Result<PreparedField> {

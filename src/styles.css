@@ -181,7 +181,8 @@ body {
 }
 
 .card input,
-.card select {
+.card select,
+.card textarea {
   box-sizing: border-box;
   height: var(--control-height);
   font: inherit;
@@ -192,13 +193,21 @@ body {
   border-radius: var(--corner-radius-medium);
 }
 
+.card textarea {
+  height: auto;
+  padding: var(--spacing-x-short);
+  resize: vertical;
+}
+
 .card input:hover,
-.card select:hover {
+.card select:hover,
+.card textarea:hover {
   border-color: var(--action-main);
 }
 
 .card input:focus,
-.card select:focus {
+.card select:focus,
+.card textarea:focus {
   outline: none;
   border-color: var(--action-focus);
 }
@@ -251,7 +260,8 @@ body {
 }
 
 .card input[aria-invalid='true'],
-.card select[aria-invalid='true'] {
+.card select[aria-invalid='true'],
+.card textarea[aria-invalid='true'] {
   border-color: var(--borders-form-error);
 }
 

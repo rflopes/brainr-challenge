@@ -51,3 +51,22 @@ describe('text Field Type', () => {
     expect(!prepared.ok && prepared.error).toMatch(message);
   });
 });
+
+describe('textarea Field Type', () => {
+  const textarea = { type: 'textarea', name: 'notes', label: 'Notes' };
+
+  it('accepts rows and the maxLength rule', () => {
+    expect(prepareField({ ...textarea, validation: { maxLength: 500 }, props: { rows: 4 } }).ok).toBe(true);
+  });
+
+  it.each([
+    ['a rule it does not support', { validation: { pattern: '^x$' } }, /textarea does not support pattern/],
+    ['a non-integer number of rows', { props: { rows: 2.5 } }, /rows/],
+    ['an unknown prop', { props: { cols: 40 } }, /cols/],
+  ])('rejects %s', (_, definition, message) => {
+    const prepared = prepareField({ ...textarea, ...definition });
+
+    expect(prepared.ok).toBe(false);
+    expect(!prepared.ok && prepared.error).toMatch(message);
+  });
+});

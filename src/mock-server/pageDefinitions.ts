@@ -1,7 +1,12 @@
 // One complete Page Definition per Screen and per Customer (ADR-0005).
 // A Customer without its own variant of a Screen gets the default one.
 
-import { BATCH_NUMBER_MESSAGE, BATCH_NUMBER_PATTERN } from '@/mock-server/customFields';
+import {
+  BATCH_NUMBER_MESSAGE,
+  BATCH_NUMBER_PATTERN,
+  NOTES_MAX_LENGTH,
+  NOTES_MESSAGE,
+} from '@/mock-server/customFields';
 import { DEFAULT_CUSTOMER } from '@/mock-server/customers';
 
 const productionOrderSubmit = { endpoint: '/api/production-orders', method: 'POST', errorFormat: 'error-list' };
@@ -36,6 +41,39 @@ const productionOrderFields = [
   },
 ];
 
+const qualityInspectionSubmit = { endpoint: '/api/quality-inspections', method: 'POST', errorFormat: 'field-map' };
+
+const qualityInspectionFields = [
+  {
+    type: 'select',
+    name: 'productCode',
+    label: 'Product',
+    required: true,
+    defaultValue: 'PRD-B',
+    props: { dataSource: { endpoint: '/api/products', valueKey: 'code', labelKey: 'name' } },
+  },
+  {
+    type: 'select',
+    name: 'result',
+    label: 'Result',
+    required: true,
+    defaultValue: 'APPROVED',
+    props: {
+      options: [
+        { value: 'APPROVED', label: 'Approved' },
+        { value: 'REJECTED', label: 'Rejected' },
+      ],
+    },
+  },
+  {
+    type: 'date',
+    name: 'inspectionDate',
+    label: 'Inspection date',
+    required: true,
+    defaultValue: { $token: 'today' },
+  },
+];
+
 const defaultPageDefinitions: Record<string, unknown> = {
   'production-order': {
     blocks: [
@@ -46,40 +84,7 @@ const defaultPageDefinitions: Record<string, unknown> = {
   'quality-inspection': {
     blocks: [
       { type: 'heading', text: 'Quality Inspection' },
-      {
-        type: 'form',
-        submit: { endpoint: '/api/quality-inspections', method: 'POST', errorFormat: 'field-map' },
-        fields: [
-          {
-            type: 'select',
-            name: 'productCode',
-            label: 'Product',
-            required: true,
-            defaultValue: 'PRD-B',
-            props: { dataSource: { endpoint: '/api/products', valueKey: 'code', labelKey: 'name' } },
-          },
-          {
-            type: 'select',
-            name: 'result',
-            label: 'Result',
-            required: true,
-            defaultValue: 'APPROVED',
-            props: {
-              options: [
-                { value: 'APPROVED', label: 'Approved' },
-                { value: 'REJECTED', label: 'Rejected' },
-              ],
-            },
-          },
-          {
-            type: 'date',
-            name: 'inspectionDate',
-            label: 'Inspection date',
-            required: true,
-            defaultValue: { $token: 'today' },
-          },
-        ],
-      },
+      { type: 'form', submit: qualityInspectionSubmit, fields: qualityInspectionFields },
     ],
   },
 };
@@ -103,6 +108,25 @@ const acmePageDefinitions: Record<string, unknown> = {
             label: 'Batch number',
             required: true,
             validation: { pattern: { value: BATCH_NUMBER_PATTERN.source, message: BATCH_NUMBER_MESSAGE } },
+          },
+        ],
+      },
+    ],
+  },
+  'quality-inspection': {
+    blocks: [
+      { type: 'heading', text: 'Quality Inspection' },
+      {
+        type: 'form',
+        submit: qualityInspectionSubmit,
+        fields: [
+          ...qualityInspectionFields,
+          {
+            type: 'textarea',
+            name: 'notes',
+            label: 'Notes',
+            validation: { maxLength: { value: NOTES_MAX_LENGTH, message: NOTES_MESSAGE } },
+            props: { rows: 4 },
           },
         ],
       },

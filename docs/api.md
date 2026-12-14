@@ -202,7 +202,7 @@ O ecrã `quality-inspection` tem a mesma forma: um `heading` e um `form` que sub
 - `form`: formulário que cria um registo. `submit` indica o endpoint, o método e o formato de erro (`error-list` ou `field-map`). `fields` é a lista ordenada de campos.
 
 **Campos**
-- `type`: `number`, `date`, `select` ou `text`.
+- `type`: `number`, `date`, `select`, `text` ou `textarea`.
 - `name`: nome do valor enviado na submissão.
 - `label`: texto mostrado.
 - `required`: se o campo é obrigatório.
@@ -211,6 +211,7 @@ O ecrã `quality-inspection` tem a mesma forma: um `heading` e um `form` que sub
 - `props`: propriedades específicas do tipo:
   - `number`: `step`. Aceita as regras `min` e `max`.
   - `text`: sem props. Aceita as regras `minLength`, `maxLength` e `pattern` (expressão regular, aplicada tal como vem: use `^` e `$` para validar o valor inteiro).
+  - `textarea`: texto em várias linhas. `rows` (opcional) é o número de linhas visíveis. Aceita a regra `maxLength`.
   - `select`: as opções vêm de uma de duas fontes, nunca das duas:
     - `dataSource`, com o `endpoint` de onde vêm as opções e as chaves do valor (`valueKey`) e do texto (`labelKey`);
     - `options`, uma lista fixa e não vazia de `{ value, label }`, com valores sem repetições.
@@ -263,7 +264,44 @@ Além dos campos padrão, o pedido pode trazer os campos personalizados do clien
 { "errors": [{ "field": "batchNumber", "code": "INVALID_BATCH_NUMBER", "message": "Batch number must look like AB-1234." }] }
 ```
 
-`POST /api/quality-inspections` segue a mesma regra: os campos personalizados do cliente ficam em `attributes` e os inválidos dão um erro em `fieldErrors`. A resposta 201 inclui sempre `attributes`. Hoje nenhum cliente tem campos personalizados para inspeções, por isso fica vazio.
+`POST /api/quality-inspections` segue a mesma regra: os campos personalizados do cliente ficam em `attributes` e os inválidos dão um erro em `fieldErrors`. A resposta 201 inclui sempre `attributes`. Um campo personalizado opcional que venha ausente ou vazio (`""`) não é guardado.
+
+**Pedido** (cliente `acme`)
+```json
+{ "productCode": "PRD-B", "result": "APPROVED", "inspectionDate": "2026-12-11", "notes": "Scratch on the left panel." }
+```
+
+**201 Created**
+```json
+{
+  "id": "QI-00001",
+  "productCode": "PRD-B",
+  "result": "APPROVED",
+  "inspectionDate": "2026-12-11",
+  "attributes": { "notes": "Scratch on the left panel." },
+  "createdAt": "2026-12-11T09:30:00.000Z"
+}
+```
+
+**400 Bad Request**
+```json
+{ "message": "Validation failed", "fieldErrors": { "notes": "Notes must have at most 500 characters." } }
+```
 
 Campos personalizados por cliente:
-- `acme`: `batchNumber`, obrigatório, no formato `AA-0000` (duas letras maiúsculas, hífen, quatro dígitos). Código de erro: `INVALID_BATCH_NUMBER`.
+- `acme`, ordens de produção: `batchNumber`, obrigatório, no formato `AA-0000` (duas letras maiúsculas, hífen, quatro dígitos). Código de erro: `INVALID_BATCH_NUMBER`.
+- `acme`, inspeções de qualidade: `notes`, opcional, texto com no máximo 500 caracteres.
+
+Um campo personalizado obrigatório ausente ou vazio dá o erro `<Label> is required.` (por exemplo `Batch number is required.`), e um valor que não seja texto dá `<Label> must be text.`. Nas ordens de produção, estes erros têm o código do campo (`INVALID_BATCH_NUMBER`).
+
+O cliente `acme` tem também uma variante do ecrã `quality-inspection`, que acrescenta o campo `notes`:
+
+```json
+{
+  "type": "textarea",
+  "name": "notes",
+  "label": "Notes",
+  "validation": { "maxLength": { "value": 500, "message": "Notes must have at most 500 characters." } },
+  "props": { "rows": 4 }
+}
+```

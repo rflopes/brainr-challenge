@@ -3,6 +3,10 @@ import { describe, expect, it, vi, type MockInstance } from 'vitest';
 import { db, todayIso } from '@/mock-server/db';
 import { renderApp } from '@/test/renderApp';
 
+function postCalls(fetchSpy: MockInstance<typeof fetch>) {
+  return fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+}
+
 describe('Production Order', () => {
   it('saves the default values and keeps them', async () => {
     const { user, openScreen } = renderApp();
@@ -78,7 +82,7 @@ describe('Production Order', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Quantity must be at least 1.')).toBeInTheDocument();
 
-    const submissions = fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+    const submissions = postCalls(fetchSpy);
     expect(submissions).toHaveLength(0);
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
@@ -138,7 +142,7 @@ describe('Quality Inspection', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Saved')).toBeInTheDocument();
-    const [submission] = fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+    const [submission] = postCalls(fetchSpy);
     expect(JSON.parse(String(submission?.[1]?.body))).toEqual({
       productCode: 'PRD-B',
       result: 'REJECTED',
@@ -297,7 +301,7 @@ describe('Customers', () => {
     await user.selectOptions(await screen.findByLabelText('Customer'), 'ACME');
   }
 
-  it('shows the default Customer exactly today\'s Production Order', async () => {
+  it('shows no notice or batchNumber on the default Customer\'s Production Order', async () => {
     const { openScreen } = renderApp();
     await openScreen('Production Order');
 
@@ -366,8 +370,65 @@ describe('Customers', () => {
     expect(await screen.findByText('Batch number must look like AB-1234.')).toBeInTheDocument();
     expect(batchNumber).toHaveAccessibleDescription('Batch number must look like AB-1234.');
 
-    const submissions = fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+    const submissions = postCalls(fetchSpy);
     expect(submissions).toHaveLength(0);
+  });
+
+  it('shows no notes Field on the default Customer\'s Quality Inspection', async () => {
+    const { openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+
+    expect(await screen.findByLabelText('Result')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Notes')).not.toBeInTheDocument();
+  });
+
+  it('saves an acme Quality Inspection with its notes in attributes', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+    await switchToAcme(user);
+
+    const notes = await screen.findByLabelText('Notes');
+    expect(notes.tagName).toBe('TEXTAREA');
+    await user.type(notes, 'Scratch on the left panel.{enter}Checked twice.');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(notes).toHaveValue('Scratch on the left panel.\nChecked twice.');
+    expect(db.qualityInspections).toEqual([
+      expect.objectContaining({
+        productCode: 'PRD-B',
+        result: 'APPROVED',
+        attributes: { notes: 'Scratch on the left panel.\nChecked twice.' },
+      }),
+    ]);
+  });
+
+  it('saves an acme Quality Inspection without notes', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+    await switchToAcme(user);
+    await screen.findByLabelText('Notes');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(db.qualityInspections).toEqual([expect.objectContaining({ result: 'APPROVED', attributes: {} })]);
+  });
+
+  it('checks the length of the notes in the client before submitting', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+    await switchToAcme(user);
+    const notes = await screen.findByLabelText('Notes');
+
+    await user.click(notes);
+    await user.paste('x'.repeat(501));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Notes must have at most 500 characters.')).toBeInTheDocument();
+    expect(notes).toHaveAccessibleDescription('Notes must have at most 500 characters.');
+    expect(postCalls(fetchSpy)).toHaveLength(0);
   });
 
   it('saves an acme Production Order with its batchNumber in attributes', async () => {
