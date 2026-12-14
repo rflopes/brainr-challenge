@@ -1,7 +1,11 @@
 import { Navigate, Route, Routes, useParams } from 'react-router';
-import { useNavigationQuery } from '@/api/navigation';
-import { screenPath } from '@/app/screenPath';
+import { useNavigationQuery } from '@/app/navigation/navigation';
+import { screenPath } from '@/app/navigation/screenPath';
 import { ScreenPage } from '@/sdui/page/ScreenPage';
+
+interface ScreenMessageProps {
+  title: string;
+}
 
 function FirstScreenRedirect() {
   const [firstScreen] = useNavigationQuery();
@@ -14,10 +18,6 @@ function ScreenRoute() {
   const navigation = useNavigationQuery();
   if (!navigation.some((screen) => screen.id === screenId)) return <ScreenNotFound />;
   return <ScreenPage screenId={screenId} />;
-}
-
-interface ScreenMessageProps {
-  title: string;
 }
 
 function ScreenMessage({ title }: ScreenMessageProps) {
@@ -36,7 +36,7 @@ export function ScreenRoutes() {
   return (
     <Routes>
       <Route index element={<FirstScreenRedirect />} />
-      <Route path="screens/:screenId" element={<ScreenRoute />} />
+      <Route path=":screenId" element={<ScreenRoute />} />
       <Route path="*" element={<ScreenNotFound />} />
     </Routes>
   );

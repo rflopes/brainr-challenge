@@ -124,7 +124,7 @@ Navegação: lista ordenada dos ecrãs disponíveis para o cliente atual. O fron
 ]
 ```
 
-- `id`: identificador estável do ecrã, usado no seu URL (`/screens/:id`).
+- `id`: identificador estável do ecrã, usado no seu URL (`/:id`).
 - `title`: texto mostrado na navegação.
 
 ### `GET /api/screens/:id`

@@ -1,10 +1,13 @@
 import { createElement, type ComponentType, type ReactElement } from 'react';
-import type { z } from 'zod';
-import type { FieldDefinition, ValidationRuleName } from '@/sdui/fields/fieldDefinition';
+import { z } from 'zod';
+import type {
+  FieldDefinition,
+  ValidationRuleName,
+} from '@/sdui/fields/fieldDefinition';
 import { resolveValue } from '@/sdui/tokens/valueTokens';
 import { parseResult, type Result } from '@/utils/result';
 
-export interface FieldElementAttributes {
+export interface FieldAriaAttributes {
   'aria-required': boolean;
   'aria-invalid': boolean;
   'aria-describedby': string | undefined;
@@ -13,7 +16,7 @@ export interface FieldElementAttributes {
 export interface FieldComponentProps<Props> {
   field: FieldDefinition;
   props: Props;
-  attributes: FieldElementAttributes;
+  ariaAttributes: FieldAriaAttributes;
 }
 
 export interface FieldType<Props extends object> {
@@ -26,36 +29,70 @@ export interface FieldType<Props extends object> {
 export interface PreparedField {
   definition: FieldDefinition;
   valueSchema: z.ZodType;
-  render: (attributes: FieldElementAttributes) => ReactElement;
+  render: (attributes: FieldAriaAttributes) => ReactElement;
 }
 
-export type RegisteredFieldType = (definition: FieldDefinition) => Result<PreparedField>;
+export type RegisteredFieldType = (
+  definition: FieldDefinition,
+) => Result<PreparedField>;
 
-function unsupportedRules(definition: FieldDefinition, supported: readonly ValidationRuleName[]): string[] {
-  return Object.keys(definition.validation).filter((rule) => !supported.some((name) => name === rule));
+export const noPropsSchema = z.strictObject({});
+
+export type NoProps = z.infer<typeof noPropsSchema>;
+
+function unsupportedValidationRules(
+  definition: FieldDefinition,
+  supported: readonly ValidationRuleName[],
+): string[] {
+  return Object.keys(definition.validation).filter(
+    rule => !supported.some(name => name === rule),
+  );
 }
 
-export function registerFieldType<Props extends object>(fieldType: FieldType<Props>): RegisteredFieldType {
-  return (definition) => {
+export function registerFieldType<Props extends object>(
+  fieldType: FieldType<Props>,
+): RegisteredFieldType {
+  return definition => {
     const invalidField = `Invalid Field "${definition.name}"`;
-    const props = parseResult(fieldType.propsSchema, definition.props ?? {}, invalidField);
-    if (!props.ok) return props;
-    const unsupported = unsupportedRules(definition, fieldType.validationRules);
-    if (unsupported.length > 0) {
-      return { ok: false, error: `${invalidField}: ${definition.type} does not support ${unsupported.join(', ')}` };
+    const parsedProps = parseResult(
+      fieldType.propsSchema,
+      definition.props ?? {},
+      invalidField,
+    );
+    if (!parsedProps.ok) return parsedProps;
+
+    const unsupportedRules = unsupportedValidationRules(
+      definition,
+      fieldType.validationRules,
+    );
+    if (unsupportedRules.length > 0) {
+      return {
+        ok: false,
+        error: `${invalidField}: ${definition.type} does not support validation ${unsupportedRules.join(', ')}`,
+      };
     }
-    const valueSchema = fieldType.valueSchema(definition, props.value);
+
+    const valueSchema = fieldType.valueSchema(definition, parsedProps.value);
     if (definition.defaultValue !== undefined) {
-      const defaultValue = parseResult(valueSchema, resolveValue(definition.defaultValue), `${invalidField} defaultValue`);
+      const defaultValue = parseResult(
+        valueSchema,
+        resolveValue(definition.defaultValue),
+        `${invalidField} defaultValue`,
+      );
       if (!defaultValue.ok) return defaultValue;
     }
+
     return {
       ok: true,
       value: {
         definition,
         valueSchema,
-        render: (attributes) =>
-          createElement(fieldType.component, { field: definition, props: props.value, attributes }),
+        render: ariaAttributes =>
+          createElement(fieldType.component, {
+            field: definition,
+            props: parsedProps.value,
+            ariaAttributes,
+          }),
       },
     };
   };

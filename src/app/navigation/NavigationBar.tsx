@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router';
-import { useNavigationQuery } from '@/api/navigation';
-import { screenPath } from '@/app/screenPath';
+import { useNavigationQuery } from '@/app/navigation/navigation';
+import { screenPath } from '@/app/navigation/screenPath';
 
 export function NavigationBar() {
   const navigation = useNavigationQuery();

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GENERIC_SUBMISSION_ERROR, toSubmissionError } from '@/sdui/submission/errorFormats';
+import { GENERIC_SUBMISSION_ERROR, toSubmissionError as convert } from '@/sdui/submission/errorFormats';
+import { SubmissionError } from '@/sdui/submission/submissionError';
+
+function toSubmissionError(...args: Parameters<typeof convert>) {
+  const { fieldErrors, generalErrors } = convert(...args);
+  return { fieldErrors, generalErrors };
+}
 
 const fields = ['productCode', 'quantity', 'productionDate'];
 const generic = { fieldErrors: {}, generalErrors: [GENERIC_SUBMISSION_ERROR] };
@@ -99,6 +105,10 @@ describe('field-map format', () => {
 });
 
 describe('every format', () => {
+  it.each(['error-list', 'field-map'] as const)('%s: converts into a SubmissionError to throw', (format) => {
+    expect(convert(format, { status: 400, body: undefined }, fields)).toBeInstanceOf(SubmissionError);
+  });
+
   it.each(['error-list', 'field-map'] as const)('%s: a 5xx response is a generic error', (format) => {
     const body = { message: 'Internal server error', errors: [{ field: null, code: 'X', message: 'Boom' }] };
 

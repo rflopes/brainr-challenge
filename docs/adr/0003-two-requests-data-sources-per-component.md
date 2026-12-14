@@ -1,6 +1,6 @@
 # Two requests: the Page Definition, then Data Sources loaded per component, with Suspense per Block
 
-Following the model the company already uses, a Screen is built from two kinds of request. The first returns the **Page Definition**, which says which components to draw and from which **Data Source** each one loads its data; the following ones return that data. Each component loads its own Data Sources with TanStack Query's `useSuspenseQuery`, which caches responses and merges identical requests. Each Block sits inside its own `<Suspense>` and its own error boundary, with a retry option. The Entry Form therefore appears only when all its Fields have the data they need, and one Block failing does not affect the others.
+Following the model the company already uses, a Screen is built from two kinds of request. The first returns the **Page Definition**, which says which components to draw and from which **Data Source** each one loads its data; the following ones return that data. Each component loads its own Data Sources with TanStack Query's `useSuspenseQuery`, which caches responses and merges identical requests. Each Block sits inside its own `<Suspense>` and its own error boundary, with a retry option. The Record Form therefore appears only when all its Fields have the data they need, and one Block failing does not affect the others.
 
 ## Considered Options
 

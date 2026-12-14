@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepareField } from '@/sdui/fields/fieldTypes';
+import { prepareField } from '@/sdui/fields/fieldRegistry';
 
 const select = { type: 'select', name: 'result', label: 'Result' };
 const dataSource = { endpoint: '/api/products', valueKey: 'code', labelKey: 'name' };
@@ -43,7 +43,7 @@ describe('text Field Type', () => {
 
   it.each([
     ['an invalid regular expression', { pattern: '[A-Z' }, /valid regular expression/],
-    ['a rule it does not support', { min: 1 }, /text does not support min/],
+    ['a rule it does not support', { min: 1 }, /text does not support validation min/],
   ])('rejects %s', (_, validation, message) => {
     const prepared = prepareField({ ...text, validation });
 
@@ -60,7 +60,7 @@ describe('textarea Field Type', () => {
   });
 
   it.each([
-    ['a rule it does not support', { validation: { pattern: '^x$' } }, /textarea does not support pattern/],
+    ['a rule it does not support', { validation: { pattern: '^x$' } }, /textarea does not support validation pattern/],
     ['a non-integer number of rows', { props: { rows: 2.5 } }, /rows/],
     ['an unknown prop', { props: { cols: 40 } }, /cols/],
   ])('rejects %s', (_, definition, message) => {

@@ -15,7 +15,7 @@ function selectWithOneOption(name: string, label: string, value: string) {
   return { type: 'select', name, label, defaultValue: value, props: { options: [{ value, label: value }] } };
 }
 
-describe('Entry Form behaviour', () => {
+describe('Record Form behaviour', () => {
   it('announces "Saved" to assistive technologies', async () => {
     const { user } = await renderScreenWith([
       formWith([

@@ -70,7 +70,7 @@ describe('Invalid definitions', () => {
     await expectWorkingFormSaves(user);
   });
 
-  it('shows an unknown Field Type inside an Entry Form', async () => {
+  it('shows an unknown Field Type inside a Record Form', async () => {
     await renderScreenWith([heading, formWithField({ type: 'rating', name: 'score', label: 'Score' })]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unsupported component: rating');
@@ -119,7 +119,7 @@ describe('Invalid definitions', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Invalid Field: .*defaultValue/);
   });
 
-  it('rejects an Entry Form with two Fields of the same name', async () => {
+  it('rejects a Record Form with two Fields of the same name', async () => {
     const date = { type: 'date', name: 'inspectionDate', label: 'Inspection date' };
     await renderScreenWith([heading, { ...workingForm, fields: [date, { ...date, label: 'Again' }] }]);
 
@@ -213,7 +213,7 @@ describe('Data Source failures', () => {
   });
 
 
-  it('shows an error with "Try again" in that Block and renders the Entry Form once the source recovers', async () => {
+  it('shows an error with "Try again" in that Block and renders the Record Form once the source recovers', async () => {
     silenceErrorBoundaryLogs();
     startOutage('/api/products');
     const { user } = await renderScreenWith([

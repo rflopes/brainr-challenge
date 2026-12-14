@@ -1,4 +1,4 @@
-# Shop Floor Entry: a server-driven UI for Entry Forms
+# Shop Floor Entry: a server-driven UI for Record Forms
 
 This is the solution to the frontend engineering challenge. The original brief (in Portuguese) is kept in [`ENUNCIADO.html`](ENUNCIADO.html).
 
@@ -20,10 +20,10 @@ The screens are now drawn by a small **server-driven UI (SDUI) engine**. The ser
 
 The terms below come from the glossary in [`CONTEXT.md`](CONTEXT.md).
 
-- **Navigation.** `GET /api/screens` returns the ordered list of Screens. Each Screen has its own URL (`/screens/:id`), handled by react-router ([ADR-0004](docs/adr/0004-server-driven-navigation-with-react-router.md)).
+- **Navigation.** `GET /api/screens` returns the ordered list of Screens. Each Screen has its own URL (`/:id`), handled by react-router ([ADR-0004](docs/adr/0004-server-driven-navigation-with-react-router.md)).
 - **Page Definition.** `GET /api/screens/:id` returns everything a Screen shows, as a flat list of **Blocks** ([ADR-0002](docs/adr/0002-page-definition-flat-list-of-blocks.md)).
   - Each Block has a `type` that picks a **Block Type** from a registry: `heading`, `notice` or `form`.
-  - An **Entry Form** Block lists **Fields**. Each Field has a **Field Type** (`number`, `date`, `select`, `text`, `textarea`) and a shape with separate `validation`, `props` and `defaultValue`. Dynamic defaults use **Value Tokens** such as `{ "$token": "today" }` ([ADR-0007](docs/adr/0007-field-shape-and-value-tokens.md)).
+  - An **Record Form** Block lists **Fields**. Each Field has a **Field Type** (`number`, `date`, `select`, `text`, `textarea`) and a shape with separate `validation`, `props` and `defaultValue`. Dynamic defaults use **Value Tokens** such as `{ "$token": "today" }` ([ADR-0007](docs/adr/0007-field-shape-and-value-tokens.md)).
 - **Validation at runtime.**
   - The definition is external input and changes without a deployment, so it is validated with zod at two levels ([ADR-0008](docs/adr/0008-runtime-validation-with-zod.md)). The page level checks only the envelope. Each Block and Field Type validates its own props.
   - An unknown Block or Field Type, invalid props, a Field name that is not a plain identifier or is repeated, or a `defaultValue` the Field could not submit, show a visible error in place of that Block ("Unsupported component: chart", `Invalid Block "heading": …`, `Invalid Field "quantity": …`). The rest of the Screen keeps working.
@@ -33,7 +33,7 @@ The terms below come from the glossary in [`CONTEXT.md`](CONTEXT.md).
   - Network failures and `5xx` responses are retried twice, then show "Try again" in that Block only. A Page Definition, Navigation or Data Source of the wrong shape shows its validation message at once, without "Try again".
 - **Form state.** react-hook-form holds the values. Each Field Type contributes a zod value schema, so the client checks required, length, range and pattern rules before submitting, while the server keeps the final say ([ADR-0009](docs/adr/0009-react-hook-form-with-value-schema-per-field-type.md)).
 - **Submission Errors.**
-  - The two business endpoints use different error formats, and the backend will not change them. Each Entry Form declares its format (`error-list` or `field-map`). A converter per format turns the response into a common **Submission Error**: errors per Field, shown next to the Field, plus general errors such as a **Conflict**, shown at the top of the form ([ADR-0010](docs/adr/0010-declared-error-format-and-submission-error.md)).
+  - The two business endpoints use different error formats, and the backend will not change them. Each Record Form declares its format (`error-list` or `field-map`). A converter per format turns the response into a common **Submission Error**: errors per Field, shown next to the Field, plus general errors such as a **Conflict**, shown at the top of the form ([ADR-0010](docs/adr/0010-declared-error-format-and-submission-error.md)).
   - Values are never lost.
   - Any unknown format, any `5xx` response or a network failure produces a generic message.
 - **Customers.**
@@ -44,12 +44,15 @@ How the code is organised is described in [ADR-0011](docs/adr/0011-code-organise
 
 ```
 src/
-  app/            shell: Navigation, routes, Customer picker
-  api/            HTTP client, Customer session, Navigation and Data Source queries
-  components/     generic UI: load and error boundaries
-  sdui/
+  app/            shell that composes the page, plus integration tests
+    navigation/   Navigation query, bar and Screen routes
+    customer/     Customer session and picker
+  api/            HTTP client, response parsing and cache configuration
+  components/     generic UI with no domain: load and error boundaries
+  sdui/           Data Sources
     page/         loads a Page Definition and draws its Blocks
     blocks/       Block Type registry and one file per Block Type
+    recordForm/   form state and layout of the Record Form
     fields/       Field Type registry and one file per Field Type
     submission/   submission and Submission Error converters
     tokens/       Value Tokens
@@ -100,20 +103,20 @@ To give a Customer a different version of an existing Screen, add a complete Pag
 ### Add a Block Type
 
 1. Create `src/sdui/blocks/<name>Block.tsx`. It exports a `BlockType`: a zod `propsSchema` (with `type: z.literal('<name>')`) and the React component that receives the validated props.
-2. Register it in the `blockTypes` map in `src/sdui/blocks/blockTypes.ts`, under the same name as its `type`: `<name>: registerBlockType(<name>Block)`.
+2. Register it in the `blockTypes` map in `src/sdui/blocks/blockRegistry.ts`, under the same name as its `type`: `<name>: registerBlockType(<name>Block)`.
 
 Validation, the "Unsupported component" and `Invalid Block` errors, and the per-Block Suspense and error boundary come for free. If the Block loads data, use `useDataSource(endpoint, schema)`.
 
 ### Add a Field Type
 
-1. Create `src/sdui/fields/<name>Field.tsx`. It exports a `FieldType`:
+1. Create `src/sdui/fields/types/<name>Field.tsx`. It exports a `FieldType`:
    - `propsSchema` validates the type's `props`;
    - `validationRules` lists the rules it supports (`min`, `max`, `minLength`, `maxLength`, `pattern`);
    - `valueSchema(field, props)` builds the zod schema of the entered value;
    - `component` registers the input with react-hook-form and spreads the ARIA `attributes` it receives.
-2. Register it in the `fieldTypes` map in `src/sdui/fields/fieldTypes.ts`, under the name Page Definitions use as the Field's `type`: `<name>: registerFieldType(<name>Field)`.
+2. Register it in the `fieldTypes` map in `src/sdui/fields/fieldRegistry.ts`, under the name Page Definitions use as the Field's `type`: `<name>: registerFieldType(<name>Field)`.
 
-The label, error messages and ARIA wiring come from `FieldShell`. Free-text types can reuse `stringValueSchema`. Cover rejected props in `fieldTypes.test.ts`, and the behaviour through the app.
+The label, error messages and ARIA wiring come from `FieldShell`. Free-text types can reuse `stringValueSchema` from `src/sdui/fields/validation.ts`. Cover rejected props in `fieldRegistry.test.ts`, and the behaviour through the app.
 
 ### Add an error format
 
@@ -136,15 +139,15 @@ Page Definitions can then declare it in `submit.errorFormat`. A field error with
 
 The tests use as few seams as possible, as high as possible ([ADR-0012](docs/adr/0012-integration-tests-before-migrating.md)):
 
-- **The whole app** against the mock server: `src/app/*.test.tsx`. The integration tests were written against the original screens before the migration, so they are the evidence that behaviour did not change. Faulty definitions and Data Source outages are served by the mock server through the test-only controls in `src/test/mockServer.ts`, not by mocking `fetch`.
+- **The whole app** against the mock server: `src/app/*.test.tsx`, plus `src/sdui/recordForm/RecordForm.test.tsx` beside the code it covers. The integration tests were written against the original screens before the migration, so they are the evidence that behaviour did not change. Faulty definitions and Data Source outages are served by the mock server through the test-only controls in `src/test/mockServer.ts`, not by mocking `fetch`.
 - **The HTTP contract**: `src/mock-server/routes.test.ts`.
-- **In isolation**: the Submission Error converters (`errorFormats.test.ts`), and the Field Type props schemas (`fieldTypes.test.ts`).
+- **In isolation**: the Submission Error converters (`errorFormats.test.ts`), and the Field Type props schemas (`fieldRegistry.test.ts`).
 
 ## Decisions and deferred work
 
 - Glossary: [`CONTEXT.md`](CONTEXT.md)
 - Architecture decision records:
-  - [ADR-0001](docs/adr/0001-sdui-only-for-entry-forms.md): SDUI covers Entry Forms only, keeping today's behaviour
+  - [ADR-0001](docs/adr/0001-sdui-only-for-entry-forms.md): SDUI covers Record Forms only, keeping today's behaviour
   - [ADR-0002](docs/adr/0002-page-definition-flat-list-of-blocks.md): a Page Definition is a flat list of Blocks, ready to become a tree
   - [ADR-0003](docs/adr/0003-two-requests-data-sources-per-component.md): two requests, the Page Definition then Data Sources per component, with Suspense per Block
   - [ADR-0004](docs/adr/0004-server-driven-navigation-with-react-router.md): server-driven Navigation, with react-router

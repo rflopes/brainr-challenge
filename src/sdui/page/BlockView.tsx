@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { LoadBoundary } from '@/components/LoadBoundary';
 import { BlockError } from '@/sdui/blocks/BlockError';
-import { renderBlock } from '@/sdui/blocks/blockTypes';
+import { renderBlock } from '@/sdui/blocks/blockRegistry';
 
 interface BlockViewProps {
   block: unknown;

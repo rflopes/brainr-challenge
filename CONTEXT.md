@@ -25,13 +25,13 @@ _Avoid_: Schema, layout, config, metadata, page JSON
 ---
 
 **Block**:
-One top-level element of a Page Definition, such as a heading or an Entry Form; its Block Type decides how it is shown. Blocks do not contain other Blocks yet.
+One top-level element of a Page Definition, such as a heading or a Record Form; its Block Type decides how it is shown. Blocks do not contain other Blocks yet.
 _Avoid_: Element, component, widget, node
 
 ---
 
 **Block Type**:
-The kind of a Block (e.g. heading, notice, Entry Form), which decides how it is shown and which properties it accepts. New Block Types can be added.
+The kind of a Block (e.g. heading, notice, Record Form), which decides how it is shown and which properties it accepts. New Block Types can be added.
 _Avoid_: Component type, element type
 
 ---
@@ -48,16 +48,16 @@ _Avoid_: Magic value, keyword, macro
 
 ---
 
-### Entry Forms
+### Record Forms
 
-**Entry Form**:
+**Record Form**:
 A Block that collects Fields and creates exactly one new Record per submission. Editing, listing and viewing existing Records are out of scope.
-_Avoid_: Form screen, page, interface
+_Avoid_: Entry Form, form screen, page, interface
 
 ---
 
 **Field**:
-One input of an Entry Form, identified by the name under which its value is submitted, and having a Field Type.
+One input of a Record Form, identified by the name under which its value is submitted, and having a Field Type.
 _Avoid_: Control, widget, input
 
 ---
@@ -75,7 +75,7 @@ _Avoid_: Extra field, extension field, dynamic field
 ---
 
 **Submission Error**:
-The reason the backend refused to create a Record from an Entry Form, made of errors tied to specific Fields and errors about the submission as a whole.
+The reason the backend refused to create a Record from a Record Form, made of errors tied to specific Fields and errors about the submission as a whole.
 _Avoid_: Validation error (for the whole concept), API error, failure
 
 ---
@@ -97,7 +97,7 @@ _Avoid_: Client, tenant, organisation, account
 ### Records
 
 **Record**:
-A business fact created by the backend when an Entry Form is submitted, e.g. a Production Order or a Quality Inspection.
+A business fact created by the backend when a Record Form is submitted, e.g. a Production Order or a Quality Inspection.
 _Avoid_: Entity, item, entry
 
 ---

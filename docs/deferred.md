@@ -6,10 +6,10 @@ Things we consciously decided **not** to do now, with the reason and the path fo
 
 | Topic | Why it was left out | How to evolve |
 |---|---|---|
-| **Editing, listing and viewing Records** | No current screen does it and the requirements don't ask for it ([ADR-0001](adr/0001-sdui-only-for-entry-forms.md)). | A `mode` on the Entry Form (`create`/`edit`) with a Data Source to load the Record, `PUT`/`PATCH` and version-conflict handling. Lists as new Block Types. |
+| **Editing, listing and viewing Records** | No current screen does it and the requirements don't ask for it ([ADR-0001](adr/0001-sdui-only-for-entry-forms.md)). | A `mode` on the Record Form (`create`/`edit`) with a Data Source to load the Record, `PUT`/`PATCH` and version-conflict handling. Lists as new Block Types. |
 | **Blocks as a tree (`children`)** | No layout use cases, and visual design is not assessed ([ADR-0002](adr/0002-page-definition-flat-list-of-blocks.md)). | Add an optional `children` to layout Block Types (`section`, `columns`, `card`). The renderer already draws a Block from its type and can call itself recursively. |
-| **Grouping Fields inside an Entry Form** | Superseded by future layout Blocks. | With a tree, an Entry Form can contain layout Blocks that contain Fields. |
-| **Server-declared post-submission behaviour** | The migration keeps today's behaviour: it shows "Saved" and keeps the values. | `onSuccess: { message, reset, navigateTo }` on the Entry Form. |
+| **Grouping Fields inside a Record Form** | Superseded by future layout Blocks. | With a tree, a Record Form can contain layout Blocks that contain Fields. |
+| **Server-declared post-submission behaviour** | The migration keeps today's behaviour: it shows "Saved" and keeps the values. | `onSuccess: { message, reset, navigateTo }` on the Record Form. |
 | **Conditional logic between Fields** | Visibility or requiredness that depends on other values needs an expression language in the definition. | A closed vocabulary of conditions (`visibleWhen: { field, equals }`), validated with zod. Avoid free-form expressions. |
 | **Initial values from Data Sources** | Forms only create Records, and defaults come from Value Tokens. | A `defaultValue` that references a Data Source, or a new Value Token. |
 
@@ -18,7 +18,7 @@ Things we consciously decided **not** to do now, with the reason and the path fo
 | Topic | Why it was left out | How to evolve |
 |---|---|---|
 | **Real authentication** | Out of scope. The Customer is simulated with `X-Customer-Id` and a picker ([ADR-0005](adr/0005-customer-resolved-from-request.md)). | The server resolves the Customer from the token or session. The HTTP client, the Customer session and picker in the app shell, and the mock server change; Screens do not. |
-| **Customer list from the server** | The demo's Customers are listed in the client (`customerSession.ts`), so a new Customer needs a frontend deployment. | With real authentication there is no list: the session decides the Customer. |
+| **Customer list from the server** | The demo's Customers are listed in the client (`app/customer/customerSession.ts`), so a new Customer needs a frontend deployment. | With real authentication there is no list: the session decides the Customer. |
 | **Base definition plus per-Customer changes** | It is a small patching engine, and it makes no difference to the frontend. | Change it in the backend only, with no impact on the client. |
 | **A Customer-only Screen in the demo** | It would need a new business endpoint without strengthening the argument. The Navigation is already per Customer. | Add a Screen and an endpoint to the mock server. |
 | **Page Definition versioning and client/server compatibility** | The server may send a Block Type that the frontend in production does not know yet. Today that shows a visible error ([ADR-0003](adr/0003-two-requests-data-sources-per-component.md)). | The client announces the types it supports (header or version), and the server sends a fallback or hides the Block. |

@@ -1,6 +1,6 @@
 # Server-driven Navigation, with react-router
 
-So that adding a Screen does not need a frontend deployment (requirement 3), the Navigation also comes from the server: `GET /api/screens` returns the current Customer's Screens and `GET /api/screens/:id` returns a Page Definition. Each Screen has its own URL (`/screens/:screenId`), so refreshing and sharing links work. Routing uses `react-router` in declarative mode. The root redirects to the first Screen, and an unknown id shows "Screen not found".
+So that adding a Screen does not need a frontend deployment (requirement 3), the Navigation also comes from the server: `GET /api/screens` returns the current Customer's Screens and `GET /api/screens/:id` returns a Page Definition. Each Screen has its own URL (`/:screenId`), so refreshing and sharing links work. Routing uses `react-router` in declarative mode. The root redirects to the first Screen, and an unknown id shows "Screen not found".
 
 ## Considered Options
 

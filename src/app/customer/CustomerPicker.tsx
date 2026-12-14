@@ -1,4 +1,4 @@
-import { currentCustomerId, CUSTOMERS } from '@/api/customerSession';
+import { currentCustomerId, CUSTOMERS } from '@/app/customer/customerSession';
 
 interface CustomerPickerProps {
   onSwitch: (customerId: string) => void;

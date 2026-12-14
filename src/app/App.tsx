@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { switchCustomer } from '@/api/customerSession';
+import { switchCustomer } from '@/app/customer/customerSession';
 import { LoadBoundary } from '@/components/LoadBoundary';
-import { CustomerPicker } from '@/app/CustomerPicker';
-import { NavigationBar } from '@/app/NavigationBar';
-import { ScreenRoutes } from '@/app/ScreenRoutes';
+import { CustomerPicker } from '@/app/customer/CustomerPicker';
+import { NavigationBar } from '@/app/navigation/NavigationBar';
+import { ScreenRoutes } from '@/app/navigation/ScreenRoutes';
 
 function inContentArea(fallback: ReactNode) {
   return <main className="content">{fallback}</main>;

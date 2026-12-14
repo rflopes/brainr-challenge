@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiClient } from '@/api/apiClient';
-import { parseResponse } from '@/api/invalidResponse';
+import { parseResponse } from '@/api/parseResponse';
 
 const navigationSchema = z.array(z.object({ id: z.string().min(1), title: z.string() }));
 

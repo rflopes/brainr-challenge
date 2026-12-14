@@ -1,5 +1,5 @@
 import { createElement, type ComponentType, type ReactElement } from 'react';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { parseResult, type Result } from '@/utils/result';
 
 export interface BlockType<Props extends object> {
@@ -7,9 +7,9 @@ export interface BlockType<Props extends object> {
   component: ComponentType<Props>;
 }
 
-interface BlockEnvelope {
-  type: string;
-}
+export const blockEnvelopeSchema = z.looseObject({ type: z.string() });
+
+type BlockEnvelope = z.infer<typeof blockEnvelopeSchema>;
 
 export type RegisteredBlockType = (block: BlockEnvelope) => Result<ReactElement>;
 

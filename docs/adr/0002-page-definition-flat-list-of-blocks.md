@@ -1,6 +1,6 @@
 # A Page Definition is a flat list of Blocks, ready to become a tree
 
-So that pages are fully configurable in the backend, the server describes **everything** a Screen shows, not just a form. A Page Definition is an ordered list of Blocks (`heading`, `notice`, `form`…), each shaped `{ type, ...props }`; the Entry Form is just one Block Type. For now **no Block contains other Blocks**; only the `form` has content of its own, its Fields.
+So that pages are fully configurable in the backend, the server describes **everything** a Screen shows, not just a form. A Page Definition is an ordered list of Blocks (`heading`, `notice`, `form`…), each shaped `{ type, ...props }`; the Record Form is just one Block Type. For now **no Block contains other Blocks**; only the `form` has content of its own, its Fields.
 
 ## Considered Options
 

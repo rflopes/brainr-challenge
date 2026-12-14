@@ -44,25 +44,3 @@ export const fieldDefinitionSchema = z.strictObject({
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
 
 export type ValidationRuleName = keyof FieldDefinition['validation'];
-
-export interface ValidationRule<T extends number | string> {
-  value: T;
-  message?: string;
-}
-
-export function normalizeRule<T extends number | string>(
-  rule: T | ValidationRule<T> | undefined,
-): ValidationRule<T> | undefined {
-  if (rule === undefined) return undefined;
-  return typeof rule === 'object' ? rule : { value: rule };
-}
-
-export function requiredMessage(field: FieldDefinition): string {
-  return `${field.label} is required`;
-}
-
-export function filledInValue(field: FieldDefinition, schema: z.ZodType<string, string>): z.ZodType<string, string> {
-  return field.required
-    ? z.string().min(1, { error: requiredMessage(field) }).pipe(schema)
-    : z.literal('').or(schema);
-}

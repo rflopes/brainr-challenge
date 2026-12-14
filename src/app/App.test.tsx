@@ -241,7 +241,7 @@ describe('Server failures', () => {
 });
 
 describe('Navigation', () => {
-  it('shows the Entry Form of the selected Screen', async () => {
+  it('shows the Record Form of the selected Screen', async () => {
     const { openScreen } = renderApp();
 
     await openScreen('Quality Inspection');
@@ -281,7 +281,7 @@ describe('Navigation', () => {
   });
 
   it('opens a Screen directly from its URL', async () => {
-    renderApp({ url: '/screens/quality-inspection' });
+    renderApp({ url: '/quality-inspection' });
 
     expect(await screen.findByRole('heading', { name: 'Quality Inspection' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Quality Inspection' })).toHaveAttribute('aria-current', 'page');
@@ -297,7 +297,7 @@ describe('Navigation', () => {
   });
 
   it('shows "Screen not found" for an unknown Screen id', async () => {
-    renderApp({ url: '/screens/unknown' });
+    renderApp({ url: '/unknown' });
 
     expect(await screen.findByRole('heading', { name: 'Screen not found' })).toBeInTheDocument();
     expect(screen.getByRole('navigation')).toBeInTheDocument();
