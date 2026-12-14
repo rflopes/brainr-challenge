@@ -1,3 +1,7 @@
 node_modules
 .idea/
 .vscode/
+dist/
+
+!CLAUDE.md
+!docs/*
