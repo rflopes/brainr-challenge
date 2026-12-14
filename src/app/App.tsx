@@ -1,14 +1,15 @@
-import { QueryErrorResetBoundary, useQueryClient } from '@tanstack/react-query';
-import { Suspense, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { LoadBoundary } from '@/components/LoadBoundary';
-import { LoadError } from '@/components/LoadError';
-import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { switchCustomer } from '@/api/customerSession';
+import { LoadBoundary } from '@/components/LoadBoundary';
 import { CustomerPicker } from '@/app/CustomerPicker';
 import { NavigationBar } from '@/app/NavigationBar';
 import { ScreenRoutes } from '@/app/ScreenRoutes';
+
+function inContentArea(fallback: ReactNode) {
+  return <main className="content">{fallback}</main>;
+}
 
 function ScreenContent() {
   const { pathname } = useLocation();
@@ -26,8 +27,7 @@ export function App() {
   const queryClient = useQueryClient();
   const [customerSwitches, setCustomerSwitches] = useState(0);
 
-  // Everything below the header belongs to the current Customer: on a switch,
-  // drop the cached responses and remount it, so the Navigation and the Screen load again.
+  // Cached responses and mounted forms belong to the previous Customer.
   function handleCustomerSwitch(customerId: string) {
     switchCustomer(customerId);
     queryClient.removeQueries();
@@ -41,29 +41,12 @@ export function App() {
         <CustomerPicker onSwitch={handleCustomerSwitch} />
       </header>
 
-      <QueryErrorResetBoundary key={customerSwitches}>
-        {({ reset }) => (
-          <ErrorBoundary
-            onReset={reset}
-            fallback={(retry) => (
-              <main className="content">
-                <LoadError message="The Navigation could not be loaded." onRetry={retry} />
-              </main>
-            )}
-          >
-            <Suspense
-              fallback={
-                <main className="content">
-                  <LoadingIndicator />
-                </main>
-              }
-            >
-              <NavigationBar />
-              <ScreenContent />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <Fragment key={customerSwitches}>
+        <LoadBoundary errorMessage="The Navigation could not be loaded." fallbackLayout={inContentArea}>
+          <NavigationBar />
+          <ScreenContent />
+        </LoadBoundary>
+      </Fragment>
     </div>
   );
 }

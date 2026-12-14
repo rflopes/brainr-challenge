@@ -1,41 +1,34 @@
 import { apiClient, HttpError } from '@/api/apiClient';
-import { genericSubmissionError, toSubmissionError, type SubmissionError } from '@/sdui/submission/errorFormats';
+import {
+  genericSubmissionError,
+  toSubmissionError,
+  type ErrorFormat,
+  type SubmissionError,
+} from '@/sdui/submission/errorFormats';
 
-type SubmissionMethod = 'POST';
-
-const send: Record<SubmissionMethod, (path: string, body: unknown) => Promise<unknown>> = {
-  POST: apiClient.post,
-};
-
-export interface SubmissionTarget {
+interface SubmissionTarget {
   endpoint: string;
-  method: SubmissionMethod;
-  errorFormat: string;
+  method: 'POST';
+  errorFormat: ErrorFormat;
 }
 
-interface SubmissionSaved {
-  kind: 'saved';
-}
-
-interface SubmissionRefused {
-  kind: 'refused';
-  error: SubmissionError;
-}
-
-export type SubmissionOutcome = SubmissionSaved | SubmissionRefused;
+type SubmissionOutcome = { kind: 'saved' } | { kind: 'refused'; error: SubmissionError } | { kind: 'cancelled' };
 
 export async function submitEntryForm(
   target: SubmissionTarget,
   values: Record<string, unknown>,
   fieldNames: readonly string[],
+  signal?: AbortSignal,
 ): Promise<SubmissionOutcome> {
   try {
-    await send[target.method](target.endpoint, values);
+    await apiClient.post(target.endpoint, values, signal);
     return { kind: 'saved' };
   } catch (error) {
+    if (signal?.aborted) return { kind: 'cancelled' };
     if (error instanceof HttpError) {
       return { kind: 'refused', error: toSubmissionError(target.errorFormat, error, fieldNames) };
     }
+    if (!(error instanceof TypeError)) console.error('[submission]', error);
     return { kind: 'refused', error: genericSubmissionError() };
   }
 }

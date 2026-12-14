@@ -13,8 +13,10 @@ function valueSchema(field: FieldDefinition, { step }: NumberFieldProps): z.ZodT
   let schema = z.number({
     error: (issue) => (issue.input === undefined ? requiredMessage(field) : `${field.label} must be a number`),
   });
-  if (step === undefined || Number.isInteger(step)) {
+  if (step === undefined || step === 1) {
     schema = schema.int({ error: `${field.label} must be a whole number` });
+  } else {
+    schema = schema.multipleOf(step, { error: `${field.label} must be a multiple of ${step}` });
   }
   const min = normalizeRule(field.validation.min);
   if (min) schema = schema.min(min.value, { error: min.message ?? `${field.label} must be at least ${min.value}` });

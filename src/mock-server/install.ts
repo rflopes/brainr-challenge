@@ -46,7 +46,7 @@ function toResponse({ status, body }: MockResponse): Response {
   const hasBody = body !== undefined && status !== 204;
   return new Response(hasBody ? JSON.stringify(body) : null, {
     status,
-    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+    headers: hasBody ? { 'Content-Type': 'application/json' } : {},
   });
 }
 

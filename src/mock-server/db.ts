@@ -14,7 +14,6 @@ export interface ProductionOrderRecord {
   productCode: string;
   quantity: number;
   productionDate: string; // YYYY-MM-DD
-  /** Values of the Customer's Custom Fields. */
   attributes: Record<string, unknown>;
   createdAt: string; // ISO timestamp
 }
@@ -31,21 +30,18 @@ export interface QualityInspectionRecord {
   productCode: string;
   result: InspectionResult;
   inspectionDate: string; // YYYY-MM-DD
-  /** Values of the Customer's Custom Fields. */
   attributes: Record<string, unknown>;
   createdAt: string; // ISO timestamp
 }
 
 interface Db {
-  /** Navigation per Customer; Customers without their own get the default one. */
   navigation: Record<string, Screen[]>;
-  /** Page Definitions per Customer and Screen; missing ones fall back to the default Customer's. */
   pageDefinitions: Record<string, Record<string, unknown>>;
-  /** Paths that answer 503, to simulate a backend outage. */
   outages: Set<string>;
   products: Product[];
   productionOrders: ProductionOrderRecord[];
   qualityInspections: QualityInspectionRecord[];
+  lastIds: Record<string, number>;
 }
 
 function seed(): Db {
@@ -65,6 +61,7 @@ function seed(): Db {
     ],
     productionOrders: [],
     qualityInspections: [],
+    lastIds: {},
   };
 }
 
@@ -74,10 +71,10 @@ export function resetDb(): void {
   db = seed();
 }
 
-let sequence = 0;
 export function nextId(prefix: string): string {
-  sequence += 1;
-  return `${prefix}-${String(sequence).padStart(5, '0')}`;
+  const id = (db.lastIds[prefix] ?? 0) + 1;
+  db.lastIds[prefix] = id;
+  return `${prefix}-${String(id).padStart(5, '0')}`;
 }
 
 /** Today's date in the browser's local time zone, as YYYY-MM-DD. */

@@ -1,6 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi, type MockInstance } from 'vitest';
-import { db, todayIso } from '@/mock-server/db';
+import {
+  endOutage,
+  savedProductionOrders,
+  savedQualityInspections,
+  startOutage,
+  today,
+} from '@/test/mockServer';
+import { silenceErrorBoundaryLogs } from '@/test/console';
+import { optionLabels } from '@/test/queries';
 import { renderApp } from '@/test/renderApp';
 
 function postCalls(fetchSpy: MockInstance<typeof fetch>) {
@@ -17,7 +25,7 @@ describe('Production Order', () => {
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(screen.getByLabelText('Product')).toHaveDisplayValue('Product A');
     expect(screen.getByLabelText('Quantity')).toHaveValue(100);
-    expect(screen.getByLabelText('Production date')).toHaveValue(todayIso());
+    expect(screen.getByLabelText('Production date')).toHaveValue(today());
   });
 
   it('shows a capacity error next to Quantity and keeps the values', async () => {
@@ -35,7 +43,7 @@ describe('Production Order', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Product')).toHaveDisplayValue('Product A');
     expect(screen.getByLabelText('Quantity')).toHaveValue(6000);
-    expect(screen.getByLabelText('Production date')).toHaveValue(todayIso());
+    expect(screen.getByLabelText('Production date')).toHaveValue(today());
   });
 
   it('shows a past-date error next to Production date', async () => {
@@ -59,7 +67,7 @@ describe('Production Order', () => {
     await openScreen('Production Order');
 
     const product = await screen.findByLabelText('Product');
-    expect(within(product).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    expect(optionLabels(product)).toEqual([
       'Product A',
       'Product B',
       'Product C',
@@ -113,7 +121,7 @@ describe('Quality Inspection', () => {
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(screen.getByLabelText('Product')).toHaveDisplayValue('Product B');
     expect(screen.getByLabelText('Result')).toHaveDisplayValue('Approved');
-    expect(screen.getByLabelText('Inspection date')).toHaveValue(todayIso());
+    expect(screen.getByLabelText('Inspection date')).toHaveValue(today());
   });
 
   it('offers the products from the server and the fixed results', async () => {
@@ -121,13 +129,13 @@ describe('Quality Inspection', () => {
     await openScreen('Quality Inspection');
 
     const product = await screen.findByLabelText('Product');
-    expect(within(product).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    expect(optionLabels(product)).toEqual([
       'Product A',
       'Product B',
       'Product C',
     ]);
     const result = screen.getByLabelText('Result');
-    expect(within(result).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    expect(optionLabels(result)).toEqual([
       'Approved',
       'Rejected',
     ]);
@@ -146,7 +154,7 @@ describe('Quality Inspection', () => {
     expect(JSON.parse(String(submission?.[1]?.body))).toEqual({
       productCode: 'PRD-B',
       result: 'REJECTED',
-      inspectionDate: todayIso(),
+      inspectionDate: today(),
     });
   });
 
@@ -199,6 +207,36 @@ describe('Submission failures', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The submission could not be saved. Please try again.');
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Quantity')).toHaveValue(250);
+  });
+});
+
+describe('Server failures', () => {
+  it('shows a generic error and keeps the values when the server fails on submission', async () => {
+    startOutage('/api/quality-inspections');
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+
+    await user.selectOptions(await screen.findByLabelText('Result'), 'Rejected');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The submission could not be saved. Please try again.');
+    expect(screen.getByLabelText('Result')).toHaveDisplayValue('Rejected');
+  });
+
+  it('shows an error with "Try again" when the Screen cannot be loaded, and shows it once it recovers', async () => {
+    silenceErrorBoundaryLogs();
+    startOutage('/api/screens/quality-inspection');
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The Screen could not be shown.');
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+
+    endOutage('/api/screens/quality-inspection');
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByLabelText('Result')).toBeInTheDocument();
   });
 });
 
@@ -275,13 +313,12 @@ describe('Navigation', () => {
 
   describe('when the Navigation cannot be loaded', () => {
     it('shows an error and loads it again on "Try again"', async () => {
-      const realFetch = globalThis.fetch;
-      vi.spyOn(globalThis, 'fetch')
-        .mockResolvedValueOnce(new Response(null, { status: 500 }))
-        .mockImplementation(realFetch);
+      silenceErrorBoundaryLogs();
+      startOutage('/api/screens');
       const { user } = renderApp();
 
       expect(await screen.findByRole('alert')).toHaveTextContent('The Navigation could not be loaded.');
+      endOutage('/api/screens');
       await user.click(screen.getByRole('button', { name: 'Try again' }));
 
       expect(await screen.findByRole('navigation')).toBeInTheDocument();
@@ -327,6 +364,47 @@ describe('Customers', () => {
     expect(new Set(customerHeaders(fetchSpy))).toEqual(new Set(['acme']));
   });
 
+  function holdRequests(path: string, customerId: string) {
+    const realFetch = globalThis.fetch;
+    const held: AbortSignal[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const isHeld = String(input) === path && new Headers(init?.headers).get('X-Customer-Id') === customerId;
+      if (!isHeld) return realFetch(input, init);
+      const signal = init?.signal;
+      if (!signal) return new Promise<Response>(() => {});
+      held.push(signal);
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+      });
+    });
+    return held;
+  }
+
+  it('cancels the previous Customer\'s requests in flight when switching', async () => {
+    const held = holdRequests('/api/products', 'default');
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    await waitFor(() => expect(held).toHaveLength(1));
+
+    await switchToAcme(user);
+
+    expect(await screen.findByLabelText('Batch number')).toBeInTheDocument();
+    expect(held.every((signal) => signal.aborted)).toBe(true);
+  });
+
+  it('cancels a submission in flight when switching', async () => {
+    const held = holdRequests('/api/production-orders', 'default');
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(held).toHaveLength(1));
+
+    await switchToAcme(user);
+
+    expect(await screen.findByLabelText('Batch number')).toBeInTheDocument();
+    expect(held.every((signal) => signal.aborted)).toBe(true);
+  });
+
   it('falls back to the default Customer when the stored one is unknown', async () => {
     localStorage.setItem('customerId', 'ghost');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
@@ -348,7 +426,7 @@ describe('Customers', () => {
     await switchToAcme(user);
 
     expect(await screen.findByRole('note')).toHaveTextContent(PLANT_CAPACITY_NOTICE);
-    expect(screen.getByLabelText('Batch number')).toHaveValue('');
+    expect(screen.getByLabelText('Batch number')).toBeRequired();
     expect(screen.getByRole('link', { name: 'Production Order' })).toHaveAttribute('aria-current', 'page');
     const requested = fetchSpy.mock.calls.map(([input]) => String(input));
     expect(requested).toEqual(expect.arrayContaining(['/api/screens', '/api/screens/production-order']));
@@ -394,7 +472,7 @@ describe('Customers', () => {
 
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(notes).toHaveValue('Scratch on the left panel.\nChecked twice.');
-    expect(db.qualityInspections).toEqual([
+    expect(savedQualityInspections()).toEqual([
       expect.objectContaining({
         productCode: 'PRD-B',
         result: 'APPROVED',
@@ -412,7 +490,7 @@ describe('Customers', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Saved')).toBeInTheDocument();
-    expect(db.qualityInspections).toEqual([expect.objectContaining({ result: 'APPROVED', attributes: {} })]);
+    expect(savedQualityInspections()).toEqual([expect.objectContaining({ result: 'APPROVED', attributes: {} })]);
   });
 
   it('checks the length of the notes in the client before submitting', async () => {
@@ -441,7 +519,7 @@ describe('Customers', () => {
 
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(screen.getByLabelText('Batch number')).toHaveValue('AB-1234');
-    expect(db.productionOrders).toEqual([
+    expect(savedProductionOrders()).toEqual([
       expect.objectContaining({ productCode: 'PRD-A', quantity: 100, attributes: { batchNumber: 'AB-1234' } }),
     ]);
   });

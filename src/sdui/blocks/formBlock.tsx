@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useMemo, useState } from 'react';
-import { FormProvider, useForm, type FieldValues, type GlobalError } from 'react-hook-form';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { FormProvider, useForm, type FieldValues } from 'react-hook-form';
 import { z } from 'zod';
 import { apiPathSchema } from '@/api/apiPathSchema';
 import { BlockError } from '@/sdui/blocks/BlockError';
 import type { BlockType } from '@/sdui/blocks/blockType';
+import type { Result } from '@/utils/result';
 import { FieldShell } from '@/sdui/fields/FieldShell';
 import type { PreparedField } from '@/sdui/fields/fieldType';
 import { prepareField } from '@/sdui/fields/fieldTypes';
 import { ERROR_FORMATS } from '@/sdui/submission/errorFormats';
-import { GeneralErrors } from '@/sdui/submission/SubmissionErrorViews';
+import { generalErrorMessages, setSubmissionError } from '@/sdui/submission/formSubmissionErrors';
+import { GeneralErrors } from '@/sdui/submission/GeneralErrors';
 import { submitEntryForm } from '@/sdui/submission/submitEntryForm';
 import { resolveValue } from '@/sdui/tokens/valueTokens';
 
@@ -44,22 +46,19 @@ function EntryForm({ submit, fields }: EntryFormProps) {
     ),
   });
   const [saved, setSaved] = useState(false);
+  const unmount = useRef<AbortController>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    unmount.current = controller;
+    return () => controller.abort();
+  }, []);
 
   async function onSubmit(values: FieldValues) {
     setSaved(false);
-    const outcome = await submitEntryForm(submit, values, fieldNames);
-    if (outcome.kind === 'saved') {
-      setSaved(true);
-      return;
-    }
-    const { fieldErrors, generalErrors } = outcome.error;
-    const invalidNames = fieldNames.filter((name) => fieldErrors[name]);
-    invalidNames.forEach((name, index) => {
-      form.setError(name, { type: 'server', message: fieldErrors[name]?.join(' ') }, { shouldFocus: index === 0 });
-    });
-    generalErrors.forEach((message, index) => {
-      form.setError(`root.general${index}`, { type: 'server', message });
-    });
+    const outcome = await submitEntryForm(submit, values, fieldNames, unmount.current?.signal);
+    if (outcome.kind === 'saved') setSaved(true);
+    if (outcome.kind === 'refused') setSubmissionError(form.setError, outcome.error, fieldNames);
   }
 
   function onInvalid() {
@@ -67,13 +66,11 @@ function EntryForm({ submit, fields }: EntryFormProps) {
   }
 
   const { isSubmitting, errors } = form.formState;
-  const rootErrors: Record<string, GlobalError> = errors.root ?? {};
-  const generalErrors = Object.values(rootErrors).flatMap((error) => (error.message ? [error.message] : []));
 
   return (
     <FormProvider {...form}>
-      <form className="card" onSubmit={form.handleSubmit(onSubmit, onInvalid)}>
-        <GeneralErrors messages={generalErrors} />
+      <form className="card" noValidate onSubmit={form.handleSubmit(onSubmit, onInvalid)}>
+        <GeneralErrors messages={generalErrorMessages(errors)} />
 
         {fields.map((field) => (
           <FieldShell key={field.definition.name} field={field} formId={formId} />
@@ -83,20 +80,36 @@ function EntryForm({ submit, fields }: EntryFormProps) {
           {isSubmitting ? 'Saving…' : 'Save'}
         </button>
 
-        {saved && <p className="message">Saved</p>}
+        {saved && (
+          <p role="status" className="message">
+            Saved
+          </p>
+        )}
       </form>
     </FormProvider>
   );
 }
 
-function FormBlock({ submit, fields }: FormBlockProps) {
-  const preparations = useMemo(() => fields.map(prepareField), [fields]);
+function prepareFields(fields: readonly unknown[]): Result<PreparedField[]> {
   const prepared: PreparedField[] = [];
-  for (const preparation of preparations) {
-    if (!preparation.ok) return <BlockError message={preparation.error} />;
+  const names = new Set<string>();
+  for (const field of fields) {
+    const preparation = prepareField(field);
+    if (!preparation.ok) return preparation;
+    const { name } = preparation.value.definition;
+    if (names.has(name)) return { ok: false, error: `Duplicate Field name "${name}"` };
+    names.add(name);
     prepared.push(preparation.value);
   }
-  return <EntryForm submit={submit} fields={prepared} />;
+  return { ok: true, value: prepared };
+}
+
+function FormBlock({ submit, fields }: FormBlockProps) {
+  const preparation = useMemo(() => prepareFields(fields), [fields]);
+  // react-hook-form reads its default values only once: a changed definition gets a fresh form.
+  const definitionKey = useMemo(() => JSON.stringify(fields), [fields]);
+  if (!preparation.ok) return <BlockError message={preparation.error} />;
+  return <EntryForm key={definitionKey} submit={submit} fields={preparation.value} />;
 }
 
 export const formBlock: BlockType<FormBlockProps> = { propsSchema, component: FormBlock };

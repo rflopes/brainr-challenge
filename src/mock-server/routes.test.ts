@@ -23,6 +23,25 @@ function customerHeader(customerId: string | undefined): Record<string, string> 
 const blockTypes = (page: { blocks: { type: string }[] }) => page.blocks.map((block) => block.type);
 const fieldNames = (form: { fields: { name: string }[] }) => form.fields.map((field) => field.name);
 
+describe('GET /api/products', () => {
+  it('returns the products', async () => {
+    expect(await get('/api/products')).toEqual({
+      status: 200,
+      body: [
+        { code: 'PRD-A', name: 'Product A' },
+        { code: 'PRD-B', name: 'Product B' },
+        { code: 'PRD-C', name: 'Product C' },
+      ],
+    });
+  });
+});
+
+describe('unknown routes', () => {
+  it('returns 404 with the method and path', async () => {
+    expect(await get('/api/unknown')).toEqual({ status: 404, body: { message: 'No route for GET /api/unknown' } });
+  });
+});
+
 describe('GET /api/screens', () => {
   it('returns the Navigation as an ordered list of Screens', async () => {
     const response = await fetch('/api/screens');
@@ -105,7 +124,23 @@ describe('POST /api/production-orders', () => {
   it('creates an order', async () => {
     const res = await post('/api/production-orders', valid);
     expect(res.status).toBe(201);
-    expect(res.body.id).toMatch(/^PO-/);
+    expect(res.body).toEqual({ id: 'PO-00001', ...valid, attributes: {}, createdAt: expect.any(String) });
+  });
+
+  it('accepts the plant capacity itself', async () => {
+    expect((await post('/api/production-orders', { ...valid, quantity: 5000 })).status).toBe(201);
+  });
+
+  it.each([
+    ['an unknown product', { productCode: 'PRD-X' }, 'productCode', 'UNKNOWN_PRODUCT'],
+    ['a zero quantity', { quantity: 0 }, 'quantity', 'INVALID_QUANTITY'],
+    ['a fractional quantity', { quantity: 1.5 }, 'quantity', 'INVALID_QUANTITY'],
+    ['a quantity over capacity', { quantity: 5001 }, 'quantity', 'MAX_CAPACITY'],
+    ['a malformed date', { productionDate: '14/12/2026' }, 'productionDate', 'INVALID_DATE'],
+  ])('returns 422 for %s', async (_, change, field, code) => {
+    const res = await post('/api/production-orders', { ...valid, ...change });
+    expect(res.status).toBe(422);
+    expect(res.body.errors).toEqual([expect.objectContaining({ field, code })]);
   });
 
   it('returns 422 with field errors', async () => {
@@ -131,7 +166,20 @@ describe('POST /api/quality-inspections', () => {
   it('creates an inspection', async () => {
     const res = await post('/api/quality-inspections', valid);
     expect(res.status).toBe(201);
-    expect(res.body.id).toMatch(/^QI-/);
+    expect(res.body).toEqual({ id: 'QI-00001', ...valid, attributes: {}, createdAt: expect.any(String) });
+  });
+
+  it('returns 400 with every field error', async () => {
+    const res = await post('/api/quality-inspections', { productCode: 'PRD-X', result: 'MAYBE' });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      message: 'Validation failed',
+      fieldErrors: {
+        productCode: 'Unknown product.',
+        result: 'Result must be APPROVED or REJECTED.',
+        inspectionDate: 'Inspection date is required.',
+      },
+    });
   });
 
   it('returns 400 with field errors', async () => {
@@ -144,7 +192,9 @@ describe('POST /api/quality-inspections', () => {
     await post('/api/quality-inspections', valid);
     const res = await post('/api/quality-inspections', valid);
     expect(res.status).toBe(409);
-    expect(typeof res.body.message).toBe('string');
+    expect(res.body).toEqual({
+      message: `Product PRD-B already has an inspection (APPROVED) registered on ${valid.inspectionDate}.`,
+    });
   });
 });
 

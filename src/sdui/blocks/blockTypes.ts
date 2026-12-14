@@ -5,7 +5,7 @@ import { formBlock } from '@/sdui/blocks/formBlock';
 import { headingBlock } from '@/sdui/blocks/headingBlock';
 import { noticeBlock } from '@/sdui/blocks/noticeBlock';
 import { ownValue } from '@/utils/ownValue';
-import type { Result } from '@/utils/result';
+import { parseResult, type Result } from '@/utils/result';
 
 const blockTypes: Record<string, RegisteredBlockType> = {
   heading: registerBlockType(headingBlock),
@@ -16,9 +16,9 @@ const blockTypes: Record<string, RegisteredBlockType> = {
 const blockEnvelopeSchema = z.looseObject({ type: z.string() });
 
 export function renderBlock(block: unknown): Result<ReactElement> {
-  const envelope = blockEnvelopeSchema.safeParse(block);
-  if (!envelope.success) return { ok: false, error: `Invalid Block: ${z.prettifyError(envelope.error)}` };
-  const blockType = ownValue(blockTypes, envelope.data.type);
-  if (!blockType) return { ok: false, error: `Unsupported component: ${envelope.data.type}` };
-  return blockType(envelope.data);
+  const envelope = parseResult(blockEnvelopeSchema, block, 'Invalid Block');
+  if (!envelope.ok) return envelope;
+  const blockType = ownValue(blockTypes, envelope.value.type);
+  if (!blockType) return { ok: false, error: `Unsupported component: ${envelope.value.type}` };
+  return blockType(envelope.value);
 }

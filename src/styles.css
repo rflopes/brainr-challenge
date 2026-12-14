@@ -285,15 +285,13 @@ body {
 .load-error p,
 .block-error p {
   margin: 0;
+  white-space: pre-line;
 }
 
 .block-error {
   color: var(--semantic-negative-main);
 }
 
-.block-error p {
-  white-space: pre-line;
-}
 
 /* Customer picker ---------------------------------------------------------- */
 .customer-picker {

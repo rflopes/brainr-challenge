@@ -99,19 +99,13 @@ describe('field-map format', () => {
 });
 
 describe('every format', () => {
-  it.each(['error-list', 'field-map'])('%s: a 5xx response is a generic error', (format) => {
+  it.each(['error-list', 'field-map'] as const)('%s: a 5xx response is a generic error', (format) => {
     const body = { message: 'Internal server error', errors: [{ field: null, code: 'X', message: 'Boom' }] };
 
     expect(toSubmissionError(format, { status: 500, body }, fields)).toEqual(generic);
   });
 
-  it.each(['error-list', 'field-map'])('%s: a non-JSON body is a generic error', (format) => {
+  it.each(['error-list', 'field-map'] as const)('%s: a non-JSON body is a generic error', (format) => {
     expect(toSubmissionError(format, { status: 422, body: undefined }, fields)).toEqual(generic);
-  });
-
-  it('an unknown format is a generic error', () => {
-    const body = { errors: [{ field: 'quantity', code: 'X', message: 'Too many.' }] };
-
-    expect(toSubmissionError('problem-json', { status: 422, body }, fields)).toEqual(generic);
   });
 });

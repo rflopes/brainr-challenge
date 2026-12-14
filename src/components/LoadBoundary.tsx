@@ -3,25 +3,33 @@ import { Suspense, type ReactNode } from 'react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { LoadError } from '@/components/LoadError';
 import { LoadingIndicator } from '@/components/LoadingIndicator';
+import { PermanentError } from '@/utils/permanentError';
 
 interface LoadBoundaryProps {
   errorMessage: string;
-  /** Shows a failure that "Try again" cannot fix; return null to show the retryable error instead. */
-  renderPermanentError?: (error: unknown) => ReactNode | null;
+  fallbackLayout?: (fallback: ReactNode) => ReactNode;
   children: ReactNode;
 }
 
-export function LoadBoundary({ errorMessage, renderPermanentError, children }: LoadBoundaryProps) {
+const asIs = (fallback: ReactNode) => fallback;
+
+export function LoadBoundary({ errorMessage, fallbackLayout = asIs, children }: LoadBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
           onReset={reset}
           fallback={(retry, error) =>
-            renderPermanentError?.(error) ?? <LoadError message={errorMessage} onRetry={retry} />
+            fallbackLayout(
+              error instanceof PermanentError ? (
+                <LoadError message={error.message} />
+              ) : (
+                <LoadError message={errorMessage} onRetry={retry} />
+              ),
+            )
           }
         >
-          <Suspense fallback={<LoadingIndicator />}>{children}</Suspense>
+          <Suspense fallback={fallbackLayout(<LoadingIndicator />)}>{children}</Suspense>
         </ErrorBoundary>
       )}
     </QueryErrorResetBoundary>

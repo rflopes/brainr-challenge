@@ -3,7 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { z } from 'zod';
 import { apiPathSchema } from '@/api/apiPathSchema';
 import { useDataSource } from '@/api/dataSource';
-import { requiredMessage, type FieldDefinition } from '@/sdui/fields/fieldDefinition';
+import { filledInValue, type FieldDefinition } from '@/sdui/fields/fieldDefinition';
 import type { FieldComponentProps, FieldElementAttributes, FieldType } from '@/sdui/fields/fieldType';
 
 const dataSourceSchema = z.strictObject({
@@ -39,8 +39,16 @@ function dataSourceOptionsSchema({ valueKey, labelKey }: DataSource): z.ZodType<
   return z.array(option);
 }
 
-function valueSchema(field: FieldDefinition): z.ZodType {
-  return field.required ? z.string().min(1, { error: requiredMessage(field) }) : z.string();
+function valueSchema(field: FieldDefinition, props: SelectFieldProps): z.ZodType {
+  if (!('options' in props)) return filledInValue(field, z.string());
+  const values = props.options.map((option) => option.value);
+  return filledInValue(field, z.string().refine((value) => values.includes(value), {
+    error: `${field.label} must be one of the options`,
+  }));
+}
+
+function hasEmptyChoice(field: FieldDefinition): boolean {
+  return !field.required || field.defaultValue === undefined;
 }
 
 interface SelectInputProps {
@@ -53,6 +61,7 @@ function SelectInput({ field, options, attributes }: SelectInputProps) {
   const { register } = useFormContext();
   return (
     <select {...attributes} {...register(field.name)}>
+      {hasEmptyChoice(field) && <option value="" />}
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}

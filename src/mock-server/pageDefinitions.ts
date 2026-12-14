@@ -1,6 +1,3 @@
-// One complete Page Definition per Screen and per Customer (ADR-0005).
-// A Customer without its own variant of a Screen gets the default one.
-
 import {
   BATCH_NUMBER_MESSAGE,
   BATCH_NUMBER_PATTERN,

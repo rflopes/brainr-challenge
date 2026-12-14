@@ -1,51 +1,44 @@
-import { isRecord } from '@/utils/isRecord';
-import { ownValue } from '@/utils/ownValue';
+import { z } from 'zod';
 
 export interface SubmissionError {
   fieldErrors: Record<string, string[]>;
   generalErrors: string[];
 }
 
-export interface RefusedResponse {
+interface RefusedResponse {
   status: number;
   body: unknown;
 }
 
-export const GENERIC_SUBMISSION_ERROR =
-  'The submission could not be saved. Please try again.';
+export const GENERIC_SUBMISSION_ERROR = 'The submission could not be saved. Please try again.';
 
 interface ErrorEntry {
   field: string | null;
   message: string;
 }
 
-type ErrorFormatReader = (response: RefusedResponse) => ErrorEntry[] | null;
+type ErrorFormatReader = (response: RefusedResponse) => ErrorEntry[];
+
+const errorListSchema = z.object({
+  errors: z.array(z.object({ field: z.string().nullable(), message: z.string() })).min(1),
+});
+
+const fieldMapSchema = z.object({ fieldErrors: z.record(z.string(), z.string()) });
+
+const conflictSchema = z.object({ message: z.string() });
 
 const readErrorList: ErrorFormatReader = ({ body }) => {
-  if (!isRecord(body) || !Array.isArray(body.errors)) return null;
-  const entries: ErrorEntry[] = [];
-  for (const error of body.errors) {
-    if (!isRecord(error) || typeof error.message !== 'string') return null;
-    if (error.field !== null && typeof error.field !== 'string') return null;
-    entries.push({ field: error.field, message: error.message });
-  }
-  return entries.length > 0 ? entries : null;
+  const parsed = errorListSchema.safeParse(body);
+  return parsed.success ? parsed.data.errors.map(({ field, message }) => ({ field, message })) : [];
 };
 
 const readFieldMap: ErrorFormatReader = ({ status, body }) => {
-  if (!isRecord(body)) return null;
-  if (body.fieldErrors === undefined) {
-    return status === 409 && typeof body.message === 'string'
-      ? [{ field: null, message: body.message }]
-      : null;
+  const fieldMap = fieldMapSchema.safeParse(body);
+  if (fieldMap.success) {
+    return Object.entries(fieldMap.data.fieldErrors).map(([field, message]) => ({ field, message }));
   }
-  if (!isRecord(body.fieldErrors)) return null;
-  const entries: ErrorEntry[] = [];
-  for (const [field, message] of Object.entries(body.fieldErrors)) {
-    if (typeof message !== 'string') return null;
-    entries.push({ field, message });
-  }
-  return entries.length > 0 ? entries : null;
+  const conflict = conflictSchema.safeParse(body);
+  return status === 409 && conflict.success ? [{ field: null, message: conflict.data.message }] : [];
 };
 
 export const ERROR_FORMATS = ['error-list', 'field-map'] as const;
@@ -62,15 +55,14 @@ export function genericSubmissionError(): SubmissionError {
 }
 
 export function toSubmissionError(
-  format: string,
+  format: ErrorFormat,
   response: RefusedResponse,
   fieldNames: readonly string[],
 ): SubmissionError {
-  const read = ownValue<ErrorFormatReader>(readers, format);
-  if (!read || response.status >= 500) return genericSubmissionError();
+  if (response.status >= 500) return genericSubmissionError();
 
-  const entries = read(response);
-  if (!entries) return genericSubmissionError();
+  const entries = readers[format](response);
+  if (entries.length === 0) return genericSubmissionError();
 
   const result: SubmissionError = { fieldErrors: {}, generalErrors: [] };
   for (const { field, message } of entries) {

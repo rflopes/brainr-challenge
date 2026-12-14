@@ -1,11 +1,6 @@
 import { z } from 'zod';
-import { normalizeRule, requiredMessage, type FieldDefinition } from '@/sdui/fields/fieldDefinition';
+import { filledInValue, normalizeRule, type FieldDefinition } from '@/sdui/fields/fieldDefinition';
 
-/**
- * Value schema shared by the Field Types whose value is free text. An empty
- * input is the empty string: required Fields reject it, optional ones accept
- * it without applying the other rules.
- */
 export function stringValueSchema(field: FieldDefinition): z.ZodType {
   let schema = z.string();
   const minLength = normalizeRule(field.validation.minLength);
@@ -24,7 +19,5 @@ export function stringValueSchema(field: FieldDefinition): z.ZodType {
   if (pattern) {
     schema = schema.regex(new RegExp(pattern.value), { error: pattern.message ?? `${field.label} has an invalid format` });
   }
-  return field.required
-    ? z.string().min(1, { error: requiredMessage(field) }).pipe(schema)
-    : z.literal('').or(schema);
+  return filledInValue(field, schema);
 }

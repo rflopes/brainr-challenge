@@ -4,7 +4,6 @@ interface CustomerPickerProps {
   onSwitch: (customerId: string) => void;
 }
 
-/** Stands in for logging in as another Customer in the demo. */
 export function CustomerPicker({ onSwitch }: CustomerPickerProps) {
   return (
     <label className="customer-picker">

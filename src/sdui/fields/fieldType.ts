@@ -1,9 +1,11 @@
 import { createElement, type ComponentType, type ReactElement } from 'react';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { FieldDefinition, ValidationRuleName } from '@/sdui/fields/fieldDefinition';
-import type { Result } from '@/utils/result';
+import { resolveValue } from '@/sdui/tokens/valueTokens';
+import { parseResult, type Result } from '@/utils/result';
 
 export interface FieldElementAttributes {
+  'aria-required': boolean;
   'aria-invalid': boolean;
   'aria-describedby': string | undefined;
 }
@@ -35,24 +37,25 @@ function unsupportedRules(definition: FieldDefinition, supported: readonly Valid
 
 export function registerFieldType<Props extends object>(fieldType: FieldType<Props>): RegisteredFieldType {
   return (definition) => {
-    const props = fieldType.propsSchema.safeParse(definition.props ?? {});
-    if (!props.success) {
-      return { ok: false, error: `Invalid Field "${definition.name}": ${z.prettifyError(props.error)}` };
-    }
+    const invalidField = `Invalid Field "${definition.name}"`;
+    const props = parseResult(fieldType.propsSchema, definition.props ?? {}, invalidField);
+    if (!props.ok) return props;
     const unsupported = unsupportedRules(definition, fieldType.validationRules);
     if (unsupported.length > 0) {
-      return {
-        ok: false,
-        error: `Invalid Field "${definition.name}": ${definition.type} does not support ${unsupported.join(', ')}`,
-      };
+      return { ok: false, error: `${invalidField}: ${definition.type} does not support ${unsupported.join(', ')}` };
+    }
+    const valueSchema = fieldType.valueSchema(definition, props.value);
+    if (definition.defaultValue !== undefined) {
+      const defaultValue = parseResult(valueSchema, resolveValue(definition.defaultValue), `${invalidField} defaultValue`);
+      if (!defaultValue.ok) return defaultValue;
     }
     return {
       ok: true,
       value: {
         definition,
-        valueSchema: fieldType.valueSchema(definition, props.data),
+        valueSchema,
         render: (attributes) =>
-          createElement(fieldType.component, { field: definition, props: props.data, attributes }),
+          createElement(fieldType.component, { field: definition, props: props.value, attributes }),
       },
     };
   };

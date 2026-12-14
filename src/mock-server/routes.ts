@@ -20,7 +20,6 @@ export interface MockRequest {
   params: Record<string, string | undefined>;
   query: URLSearchParams;
   body: unknown;
-  /** The Customer resolved from the request's X-Customer-Id header (ADR-0005). */
   customerId: string;
 }
 
@@ -80,7 +79,6 @@ const listProducts: Route = {
 // ---------------------------------------------------------------------------
 // POST /api/production-orders
 // Errors: 422 / 409 with { errors: [{ field, code, message }] }
-// The Customer's Custom Fields are validated and stored in `attributes`.
 // ---------------------------------------------------------------------------
 const MAX_PLANT_CAPACITY = 5000;
 
@@ -157,7 +155,6 @@ const createProductionOrder: Route = {
 // POST /api/quality-inspections
 // Errors: 400 with { message, fieldErrors: { [field]: message } }
 //         409 with { message }
-// The Customer's Custom Fields are validated and stored in `attributes`.
 // ---------------------------------------------------------------------------
 const RESULTS: InspectionResult[] = ['APPROVED', 'REJECTED'];
 

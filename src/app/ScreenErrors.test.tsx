@@ -1,9 +1,12 @@
 import { screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { endOutage, serveScreen, startOutage } from '@/test/mockServer';
-import { renderApp } from '@/test/renderApp';
+import { silenceErrorBoundaryLogs } from '@/test/console';
+import { optionLabels } from '@/test/queries';
+import { renderApp, renderScreenWith } from '@/test/renderApp';
 
-const heading = { type: 'heading', text: 'Faulty Screen' };
+const heading = { type: 'heading', text: 'Test Screen heading' };
 
 const workingForm = {
   type: 'form',
@@ -40,36 +43,42 @@ function formWithField(field: object) {
   return { ...workingForm, fields: [field] };
 }
 
-async function openScreenWith(blocks: unknown[]) {
-  serveScreen({ id: 'faulty', title: 'Faulty' }, { blocks });
-  const app = renderApp();
-  await app.openScreen('Faulty');
-  return app;
-}
-
-async function expectWorkingFormSaves(user: ReturnType<typeof renderApp>['user']) {
+async function expectWorkingFormSaves(user: UserEvent) {
   await user.click(await screen.findByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Saved')).toBeInTheDocument();
 }
 
 describe('Invalid definitions', () => {
+  it('shows an invalid Page Definition without "Try again", keeping the Navigation', async () => {
+    silenceErrorBoundaryLogs();
+    serveScreen({ id: 'broken', title: 'Broken' }, { blocks: 'not a list' });
+    const { openScreen } = renderApp();
+    await openScreen('Broken');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Invalid Page Definition "broken"');
+    expect(alert).toHaveTextContent(/blocks/);
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+  });
+
   it('shows an unknown Block Type in place of that Block and keeps the others working', async () => {
-    const { user } = await openScreenWith([heading, { type: 'chart', series: [] }, workingForm]);
+    const { user } = await renderScreenWith([heading, { type: 'chart', series: [] }, workingForm]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unsupported component: chart');
-    expect(screen.getByRole('heading', { name: 'Faulty Screen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Test Screen heading' })).toBeInTheDocument();
     await expectWorkingFormSaves(user);
   });
 
   it('shows an unknown Field Type inside an Entry Form', async () => {
-    await openScreenWith([heading, formWithField({ type: 'rating', name: 'score', label: 'Score' })]);
+    await renderScreenWith([heading, formWithField({ type: 'rating', name: 'score', label: 'Score' })]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unsupported component: rating');
-    expect(screen.getByRole('heading', { name: 'Faulty Screen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Test Screen heading' })).toBeInTheDocument();
   });
 
   it('shows the validation message of a Block with invalid props and keeps the others working', async () => {
-    const { user } = await openScreenWith([{ type: 'heading', text: 42 }, workingForm]);
+    const { user } = await renderScreenWith([{ type: 'heading', text: 42 }, workingForm]);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Invalid Block "heading"');
@@ -79,20 +88,68 @@ describe('Invalid definitions', () => {
   });
 
   it('shows a Block without a type as an invalid Block', async () => {
-    const { user } = await openScreenWith([{ text: 'No type' }, workingForm]);
+    const { user } = await renderScreenWith([{ text: 'No type' }, workingForm]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Invalid Block: .*type/);
     await expectWorkingFormSaves(user);
   });
 
   it('shows a Field without a name as an invalid Field', async () => {
-    await openScreenWith([heading, formWithField({ type: 'date', label: 'Date' })]);
+    await renderScreenWith([heading, formWithField({ type: 'date', label: 'Date' })]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Invalid Field: .*name/);
   });
 
+  it.each([
+    ['a dotted name', 'batch.number'],
+    ['a name with brackets', 'items[0]'],
+    ['a name with spaces', 'batch number'],
+    ['the reserved name "root"', 'root'],
+  ])('rejects a Field with %s', async (_, name) => {
+    await renderScreenWith([heading, formWithField({ type: 'text', name, label: 'Batch' })]);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Invalid Field');
+    expect(alert).toHaveTextContent(/name/);
+  });
+
+  it('rejects a default that is neither text, a number nor a Value Token', async () => {
+    await renderScreenWith([heading, formWithField({ type: 'text', name: 'batch', label: 'Batch', defaultValue: true })]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Invalid Field: .*defaultValue/);
+  });
+
+  it('rejects an Entry Form with two Fields of the same name', async () => {
+    const date = { type: 'date', name: 'inspectionDate', label: 'Inspection date' };
+    await renderScreenWith([heading, { ...workingForm, fields: [date, { ...date, label: 'Again' }] }]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Duplicate Field name "inspectionDate"');
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a number Field with a text default', { type: 'number', name: 'quantity', label: 'Quantity', defaultValue: 'abc' }],
+    [
+      'a select with a default that is not an option',
+      {
+        type: 'select',
+        name: 'result',
+        label: 'Result',
+        defaultValue: 'PENDING',
+        props: { options: [{ value: 'APPROVED', label: 'Approved' }] },
+      },
+    ],
+    ['a date Field with a text default', { type: 'date', name: 'day', label: 'Day', defaultValue: 'tomorrow' }],
+  ])('rejects %s', async (_, field) => {
+    await renderScreenWith([heading, formWithField(field)]);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(`Invalid Field "${field.name}"`);
+    expect(alert).toHaveTextContent(/defaultValue/);
+  });
+
   it('shows the validation message of a Field with invalid props', async () => {
-    await openScreenWith([
+    await renderScreenWith([
       heading,
       formWithField({ type: 'number', name: 'quantity', label: 'Quantity', props: { step: -1 } }),
     ]);
@@ -111,7 +168,7 @@ describe('Invalid definitions', () => {
     ['backslashes', '/api/x\\..\\..\\admin'],
     ['a protocol-relative URL', '//example.com/api/quality-inspections'],
   ])('rejects a submission endpoint with %s', async (_, endpoint) => {
-    await openScreenWith([heading, { ...workingForm, submit: { ...workingForm.submit, endpoint } }]);
+    await renderScreenWith([heading, { ...workingForm, submit: { ...workingForm.submit, endpoint } }]);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Invalid Block "form"');
@@ -125,7 +182,7 @@ describe('Invalid definitions', () => {
     ['a ".." segment', '/api/../products'],
     ['an encoded ".." segment', '/api/.%2e/products'],
   ])('rejects a Data Source with %s', async (_, endpoint) => {
-    await openScreenWith([
+    await renderScreenWith([
       heading,
       formWithField(productSelect(endpoint)),
     ]);
@@ -138,7 +195,8 @@ describe('Invalid definitions', () => {
 
 describe('Data Source failures', () => {
   it('shows the validation message, without "Try again", when a Data Source answers data of the wrong shape', async () => {
-    await openScreenWith([
+    silenceErrorBoundaryLogs();
+    await renderScreenWith([
       heading,
       formWithField({
         ...productSelect('/api/products'),
@@ -150,28 +208,30 @@ describe('Data Source failures', () => {
     expect(alert).toHaveTextContent('Invalid Data Source "/api/products"');
     expect(alert).toHaveTextContent(/title/);
     expect(within(alert).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Faulty Screen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Test Screen heading' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Product')).not.toBeInTheDocument();
   });
 
 
   it('shows an error with "Try again" in that Block and renders the Entry Form once the source recovers', async () => {
+    silenceErrorBoundaryLogs();
     startOutage('/api/products');
-    const { user } = await openScreenWith([
+    const { user } = await renderScreenWith([
       heading,
       formWithField(productSelect('/api/products')),
     ]);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('This content could not be loaded.');
-    expect(screen.getByRole('heading', { name: 'Faulty Screen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Test Screen heading' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Product')).not.toBeInTheDocument();
 
     endOutage('/api/products');
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
 
     const product = await screen.findByLabelText('Product');
-    expect(within(product).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    expect(optionLabels(product)).toEqual([
+      '',
       'Product A',
       'Product B',
       'Product C',

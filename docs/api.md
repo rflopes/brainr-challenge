@@ -203,10 +203,10 @@ O ecrã `quality-inspection` tem a mesma forma: um `heading` e um `form` que sub
 
 **Campos**
 - `type`: `number`, `date`, `select`, `text` ou `textarea`.
-- `name`: nome do valor enviado na submissão.
+- `name`: nome do valor enviado na submissão. Tem de ser um identificador simples (letras, dígitos e `_`, sem começar por dígito), diferente de `root` e único no formulário.
 - `label`: texto mostrado.
 - `required`: se o campo é obrigatório.
-- `defaultValue`: valor inicial, literal ou um token de valor (`{ "$token": "today" }` é a data de hoje).
+- `defaultValue`: valor inicial, texto, número ou um token de valor (`{ "$token": "today" }` é a data de hoje). Tem de ser um valor que o campo aceite: por exemplo, uma das opções de um `select` com `options`.
 - `validation`: regras `min`, `max`, `minLength`, `maxLength` e `pattern`. Cada regra é um valor ou `{ value, message }`, com a mensagem a mostrar.
 - `props`: propriedades específicas do tipo:
   - `number`: `step`. Aceita as regras `min` e `max`.

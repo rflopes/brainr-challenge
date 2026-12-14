@@ -1,7 +1,6 @@
 import { useFormContext } from 'react-hook-form';
 import type { PreparedField } from '@/sdui/fields/fieldType';
-import { FieldErrors } from '@/sdui/submission/SubmissionErrorViews';
-import { fieldErrorId } from '@/sdui/fields/fieldErrorId';
+import { FieldErrors } from '@/sdui/fields/FieldErrors';
 
 interface FieldShellProps {
   field: PreparedField;
@@ -9,19 +8,20 @@ interface FieldShellProps {
 }
 
 export function FieldShell({ field, formId }: FieldShellProps) {
-  const { name, label } = field.definition;
+  const { name, label, required } = field.definition;
   const {
     formState: { errors },
   } = useFormContext();
   const message = errors[name]?.message;
   const messages = typeof message === 'string' ? [message] : undefined;
-  const errorId = fieldErrorId(formId, name);
+  const errorId = `${formId}-${name}`;
 
   return (
     <div className="field">
       <label>
         {label}
         {field.render({
+          'aria-required': required,
           'aria-invalid': messages !== undefined,
           'aria-describedby': messages ? errorId : undefined,
         })}

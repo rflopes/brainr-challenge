@@ -1,15 +1,10 @@
-// The Custom Fields each Customer adds to a kind of Record (ADR-0006).
-// Their values are validated here and stored in the Record's `attributes`.
-
 import { ownEntry } from '@/mock-server/customers';
 
 export interface CustomField {
   name: string;
   label: string;
   required: boolean;
-  /** Checks a present text value; absent and non-text values are handled by readCustomFields. */
   isValid: (value: string) => boolean;
-  /** Shown when isValid fails. */
   message: string;
 }
 
@@ -69,11 +64,6 @@ function errorFor(field: CustomField, value: unknown): string | null {
   return field.isValid(value) ? null : field.message;
 }
 
-/**
- * Reads the Customer's Custom Field values from `input`: valid ones become
- * attributes, invalid ones come with their error. Absent or empty optional
- * values are left out of the attributes.
- */
 export function readCustomFields<Kind extends keyof CustomFieldsByKind>(
   customerId: string,
   kind: Kind,

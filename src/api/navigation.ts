@@ -1,27 +1,17 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { z } from 'zod';
 import { apiClient } from '@/api/apiClient';
-import { isRecord } from '@/utils/isRecord';
+import { parseResponse } from '@/api/invalidResponse';
 
-export interface Screen {
-  id: string;
-  title: string;
-}
+const navigationSchema = z.array(z.object({ id: z.string().min(1), title: z.string() }));
 
-function isScreen(value: unknown): value is Screen {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.title === 'string';
-}
-
-function parseNavigation(body: unknown): Screen[] {
-  if (!Array.isArray(body) || !body.every(isScreen)) {
-    throw new Error('The Navigation response is not a list of Screens');
-  }
-  return body.map(({ id, title }) => ({ id, title }));
-}
+export type Screen = z.infer<typeof navigationSchema>[number];
 
 export function useNavigationQuery(): Screen[] {
   const { data } = useSuspenseQuery({
     queryKey: ['navigation'],
-    queryFn: async () => parseNavigation(await apiClient.get('/api/screens')),
+    queryFn: async ({ signal }) =>
+      parseResponse(navigationSchema, await apiClient.get('/api/screens', signal), 'Navigation'),
   });
   return data;
 }

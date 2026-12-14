@@ -31,7 +31,7 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-async function request(method: RequestMethod, path: string, body?: unknown): Promise<unknown> {
+async function request(method: RequestMethod, path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
   assertApiPath(path);
   const response = await fetch(path, {
     method,
@@ -39,7 +39,8 @@ async function request(method: RequestMethod, path: string, body?: unknown): Pro
       'X-Customer-Id': currentCustomerId(),
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
+    signal: signal ?? null,
   });
   const responseBody = await readBody(response);
   if (!response.ok) throw new HttpError(method, path, response.status, responseBody);
@@ -47,6 +48,7 @@ async function request(method: RequestMethod, path: string, body?: unknown): Pro
 }
 
 export const apiClient = {
-  get: (path: string): Promise<unknown> => request('GET', path),
-  post: (path: string, body: unknown): Promise<unknown> => request('POST', path, body),
+  get: (path: string, signal?: AbortSignal): Promise<unknown> => request('GET', path, undefined, signal),
+  post: (path: string, body: unknown, signal?: AbortSignal): Promise<unknown> =>
+    request('POST', path, body, signal),
 };
