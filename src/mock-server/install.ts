@@ -7,6 +7,7 @@
 // Treat this folder as "the backend": your frontend code should talk to it
 // only through HTTP (fetch), never by importing from it.
 
+import { matchPath } from 'react-router';
 import { routes, type MockResponse } from '@/mock-server/routes';
 
 export interface MockServerOptions {
@@ -64,13 +65,18 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
       await new Promise((resolve) => setTimeout(resolve, latencyMs));
     }
 
-    const route = routes.find((r) => r.method === method && r.path === url.pathname);
-    if (!route) {
+    const match = routes
+      .filter((r) => r.method === method)
+      .map((route) => ({ route, pathMatch: matchPath(route.path, url.pathname) }))
+      .find(({ pathMatch }) => pathMatch !== null);
+    if (!match?.pathMatch) {
       return toResponse({ status: 404, body: { message: `No route for ${method} ${url.pathname}` } });
     }
 
     try {
-      return toResponse(route.handle({ method, path: url.pathname, query: url.searchParams, body }));
+      return toResponse(
+        match.route.handle({ method, path: url.pathname, params: match.pathMatch.params, query: url.searchParams, body }),
+      );
     } catch (error) {
       console.error('[mock-server]', error);
       return toResponse({ status: 500, body: { message: 'Internal server error' } });

@@ -6,6 +6,7 @@
 // inconsistency of the backend and is not expected to change soon.
 
 import { db, nextId, todayIso, type InspectionResult } from '@/mock-server/db';
+import { pageDefinitions } from '@/mock-server/pageDefinitions';
 
 export interface MockResponse {
   status: number;
@@ -15,6 +16,7 @@ export interface MockResponse {
 export interface MockRequest {
   method: string;
   path: string;
+  params: Record<string, string | undefined>;
   query: URLSearchParams;
   body: unknown;
 }
@@ -42,6 +44,20 @@ const listScreens: Route = {
   method: 'GET',
   path: '/api/screens',
   handle: () => ({ status: 200, body: db.screens }),
+};
+
+// ---------------------------------------------------------------------------
+// GET /api/screens/:id
+// ---------------------------------------------------------------------------
+const getPageDefinition: Route = {
+  method: 'GET',
+  path: '/api/screens/:id',
+  handle: ({ params }) => {
+    const id = params.id ?? '';
+    const page = Object.hasOwn(pageDefinitions, id) ? pageDefinitions[id] : undefined;
+    if (!page) return { status: 404, body: { message: `Screen ${id} not found` } };
+    return { status: 200, body: page };
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -177,4 +193,4 @@ const createQualityInspection: Route = {
   },
 };
 
-export const routes: Route[] = [listScreens, listProducts, createProductionOrder, createQualityInspection];
+export const routes: Route[] = [listScreens, getPageDefinition, listProducts, createProductionOrder, createQualityInspection];

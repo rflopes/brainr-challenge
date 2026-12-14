@@ -126,3 +126,71 @@ Navegação: lista ordenada dos ecrãs disponíveis para o cliente atual. O fron
 
 - `id`: identificador estável do ecrã, usado no seu URL (`/screens/:id`).
 - `title`: texto mostrado na navegação.
+
+### `GET /api/screens/:id`
+
+Definição de página de um ecrã: tudo o que o ecrã mostra, como uma lista ordenada de blocos. Cada bloco tem a forma `{ type, ...props }`.
+
+**200**
+```json
+{
+  "blocks": [
+    { "type": "heading", "text": "Production Order" },
+    {
+      "type": "form",
+      "submit": { "endpoint": "/api/production-orders", "method": "POST", "errorFormat": "error-list" },
+      "fields": [
+        {
+          "type": "select",
+          "name": "productCode",
+          "label": "Product",
+          "required": true,
+          "defaultValue": "PRD-A",
+          "props": { "dataSource": { "endpoint": "/api/products", "valueKey": "code", "labelKey": "name" } }
+        },
+        {
+          "type": "number",
+          "name": "quantity",
+          "label": "Quantity",
+          "required": true,
+          "defaultValue": 100,
+          "validation": {
+            "min": { "value": 1, "message": "Quantity must be at least 1." },
+            "max": { "value": 5000, "message": "Quantity exceeds the plant capacity (5000)." }
+          },
+          "props": { "step": 1 }
+        },
+        {
+          "type": "date",
+          "name": "productionDate",
+          "label": "Production date",
+          "required": true,
+          "defaultValue": { "$token": "today" }
+        }
+      ]
+    }
+  ]
+}
+```
+
+**404**: o ecrã não existe.
+```json
+{ "message": "Screen unknown not found" }
+```
+
+**Blocos**
+- `heading`: título do ecrã (`text`).
+- `form`: formulário que cria um registo. `submit` indica o endpoint, o método e o formato de erro (`error-list` ou `field-map`). `fields` é a lista ordenada de campos.
+
+**Campos**
+- `type`: `number`, `date` ou `select`.
+- `name`: nome do valor enviado na submissão.
+- `label`: texto mostrado.
+- `required`: se o campo é obrigatório.
+- `defaultValue`: valor inicial, literal ou um token de valor (`{ "$token": "today" }` é a data de hoje).
+- `validation`: regras `min`, `max`, `minLength`, `maxLength` e `pattern`. Cada regra é um valor ou `{ value, message }`, com a mensagem a mostrar.
+- `props`: propriedades específicas do tipo:
+  - `number`: `step`.
+  - `select`: `dataSource`, com o `endpoint` de onde vêm as opções e as chaves do valor (`valueKey`) e do texto (`labelKey`).
+
+Os endpoints de `submit` e `dataSource` têm de ser caminhos relativos que começam por `/api/`.

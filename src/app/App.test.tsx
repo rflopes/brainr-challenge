@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { todayIso } from '@/mock-server/db';
 import { renderApp } from '@/test/renderApp';
 
@@ -48,6 +48,39 @@ describe('Production Order', () => {
       'Production date cannot be in the past.',
     );
     expect(screen.getByLabelText('Production date')).toHaveValue('2000-01-01');
+  });
+
+  it('offers the products from the server', async () => {
+    const { openScreen } = renderApp();
+    await openScreen('Production Order');
+
+    const product = await screen.findByLabelText('Product');
+    expect(within(product).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Product A',
+      'Product B',
+      'Product C',
+    ]);
+  });
+
+  it('checks required and minimum values before submitting', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    const quantity = await screen.findByLabelText('Quantity');
+
+    await user.clear(quantity);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Quantity is required')).toBeInTheDocument();
+    expect(quantity).toHaveAccessibleDescription('Quantity is required');
+    expect(quantity).toHaveFocus();
+
+    await user.type(quantity, '0');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Quantity must be at least 1.')).toBeInTheDocument();
+
+    const submissions = fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(submissions).toHaveLength(0);
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
 
   it('shows a Conflict at the form level for a duplicate product and date', async () => {
@@ -115,10 +148,6 @@ describe('Quality Inspection', () => {
 });
 
 describe('Submission failures', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('shows a generic error and keeps the values when the network is down', async () => {
     const { user, openScreen } = renderApp();
     await openScreen('Production Order');
@@ -155,7 +184,7 @@ describe('Navigation', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     expect(await screen.findByRole('navigation')).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
   });
 
   it('lists the Screens in the order the server returns them', async () => {
@@ -207,10 +236,6 @@ describe('Navigation', () => {
   });
 
   describe('when the Navigation cannot be loaded', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it('shows an error and loads it again on "Try again"', async () => {
       const realFetch = globalThis.fetch;
       vi.spyOn(globalThis, 'fetch')

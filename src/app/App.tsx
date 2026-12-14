@@ -1,8 +1,10 @@
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { useLocation } from 'react-router';
-import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { LoadError } from '@/app/LoadError';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { LoadBoundary } from '@/components/LoadBoundary';
+import { LoadError } from '@/components/LoadError';
+import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { NavigationBar } from '@/app/NavigationBar';
 import { ScreenRoutes } from '@/app/ScreenRoutes';
 
@@ -11,17 +13,9 @@ function ScreenContent() {
 
   return (
     <main className="content">
-      <QueryErrorResetBoundary>
-        {({ reset }) => (
-          <ErrorBoundary
-            key={pathname}
-            onReset={reset}
-            fallback={(retry) => <LoadError message="The Screen could not be shown." onRetry={retry} />}
-          >
-            <ScreenRoutes />
-          </ErrorBoundary>
-        )}
-      </QueryErrorResetBoundary>
+      <LoadBoundary key={pathname} errorMessage="The Screen could not be shown.">
+        <ScreenRoutes />
+      </LoadBoundary>
     </main>
   );
 }
@@ -46,7 +40,7 @@ export function App() {
             <Suspense
               fallback={
                 <main className="content">
-                  <p role="status">Loading…</p>
+                  <LoadingIndicator />
                 </main>
               }
             >

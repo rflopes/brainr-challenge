@@ -1,12 +1,12 @@
 import type { ComponentType } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router';
 import { useNavigationQuery } from '@/api/navigation';
-import { ProductionOrderForm } from '@/features/production-order/ProductionOrderForm';
-import { QualityInspectionForm } from '@/features/quality-inspection/QualityInspectionForm';
 import { screenPath } from '@/app/screenPath';
+import { QualityInspectionForm } from '@/features/quality-inspection/QualityInspectionForm';
+import { ScreenPage } from '@/sdui/page/ScreenPage';
+import { ownValue } from '@/utils/ownValue';
 
-const ENTRY_FORMS: Record<string, ComponentType> = {
-  'production-order': ProductionOrderForm,
+const HAND_WRITTEN_SCREENS: Record<string, ComponentType> = {
   'quality-inspection': QualityInspectionForm,
 };
 
@@ -19,12 +19,10 @@ function FirstScreenRedirect() {
 function ScreenRoute() {
   const { screenId = '' } = useParams();
   const navigation = useNavigationQuery();
-  const EntryForm = Object.hasOwn(ENTRY_FORMS, screenId) ? ENTRY_FORMS[screenId] : undefined;
+  if (!navigation.some((screen) => screen.id === screenId)) return <ScreenNotFound />;
 
-  if (!EntryForm || !navigation.some((screen) => screen.id === screenId)) {
-    return <ScreenNotFound />;
-  }
-  return <EntryForm />;
+  const HandWrittenScreen = ownValue(HAND_WRITTEN_SCREENS, screenId);
+  return HandWrittenScreen ? <HandWrittenScreen /> : <ScreenPage screenId={screenId} />;
 }
 
 interface ScreenMessageProps {

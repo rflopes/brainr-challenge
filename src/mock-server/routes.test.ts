@@ -23,6 +23,33 @@ describe('GET /api/screens', () => {
   });
 });
 
+describe('GET /api/screens/:id', () => {
+  it('returns the Production Order Page Definition', async () => {
+    const response = await fetch('/api/screens/production-order');
+
+    expect(response.status).toBe(200);
+    const page = await response.json();
+    expect(page.blocks.map((block: { type: string }) => block.type)).toEqual(['heading', 'form']);
+    expect(page.blocks[1].submit).toEqual({
+      endpoint: '/api/production-orders',
+      method: 'POST',
+      errorFormat: 'error-list',
+    });
+    expect(page.blocks[1].fields.map((field: { name: string }) => field.name)).toEqual([
+      'productCode',
+      'quantity',
+      'productionDate',
+    ]);
+  });
+
+  it('returns 404 for an unknown Screen', async () => {
+    const response = await fetch('/api/screens/unknown');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ message: 'Screen unknown not found' });
+  });
+});
+
 describe('POST /api/production-orders', () => {
   const valid = { productCode: 'PRD-A', quantity: 100, productionDate: todayIso() };
 

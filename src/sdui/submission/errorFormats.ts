@@ -1,4 +1,5 @@
 import { isRecord } from '@/utils/isRecord';
+import { ownValue } from '@/utils/ownValue';
 
 export interface SubmissionError {
   fieldErrors: Record<string, string[]>;
@@ -47,7 +48,11 @@ const readFieldMap: ErrorFormatReader = ({ status, body }) => {
   return entries.length > 0 ? entries : null;
 };
 
-const readers: Record<string, ErrorFormatReader> = {
+export const ERROR_FORMATS = ['error-list', 'field-map'] as const;
+
+export type ErrorFormat = (typeof ERROR_FORMATS)[number];
+
+const readers: Record<ErrorFormat, ErrorFormatReader> = {
   'error-list': readErrorList,
   'field-map': readFieldMap,
 };
@@ -65,7 +70,7 @@ export function toSubmissionError(
   response: RefusedResponse,
   fieldNames: readonly string[],
 ): SubmissionError {
-  const read = Object.hasOwn(readers, format) ? readers[format] : undefined;
+  const read = ownValue<ErrorFormatReader>(readers, format);
   if (!read || response.status >= 500) return genericSubmissionError();
 
   const entries = read(response);
