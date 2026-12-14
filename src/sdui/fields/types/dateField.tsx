@@ -1,13 +1,14 @@
-import { useFormContext } from 'react-hook-form';
-import { z } from 'zod';
-import type { FieldDefinition } from '@/sdui/fields/fieldDefinition';
-import { filledInValue } from '@/sdui/fields/validation';
+import { useFormContext } from "react-hook-form";
+import { z } from "zod";
+
+import type { FieldDefinition } from "@/sdui/fields/fieldDefinition";
 import {
-  noPropsSchema,
   type FieldComponentProps,
   type FieldType,
   type NoProps,
-} from '@/sdui/fields/fieldType';
+  noPropsSchema,
+} from "@/sdui/fields/fieldType";
+import { filledInValue } from "@/sdui/fields/validation";
 
 function valueSchema(field: FieldDefinition): z.ZodType {
   return filledInValue(
@@ -18,7 +19,7 @@ function valueSchema(field: FieldDefinition): z.ZodType {
 
 function DateField({ field, ariaAttributes }: FieldComponentProps<NoProps>) {
   const { register } = useFormContext();
-  return <input type='date' {...ariaAttributes} {...register(field.name)} />;
+  return <input type="date" {...ariaAttributes} {...register(field.name)} />;
 }
 
 export const dateField: FieldType<NoProps> = {

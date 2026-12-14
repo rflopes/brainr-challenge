@@ -54,7 +54,7 @@
   --control-height: 36px;
 
   /* Typography ("72" is the design-system font; falls back when not installed) */
-  --font-family: '72', '72full', Arial, Helvetica, sans-serif;
+  --font-family: "72", "72full", Arial, Helvetica, sans-serif;
   --text-200: 12px;
   --text-300: 14px;
   --text-400: 16px;
@@ -128,7 +128,7 @@ body {
 }
 
 .tab.active::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 50%;
   bottom: -1px;
@@ -212,7 +212,7 @@ body {
   border-color: var(--action-focus);
 }
 
-.card button[type='submit'] {
+.card button[type="submit"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -227,22 +227,22 @@ body {
   cursor: pointer;
 }
 
-.card button[type='submit']:hover {
+.card button[type="submit"]:hover {
   background: var(--action-dark);
   border-color: var(--action-dark);
 }
 
-.card button[type='submit']:active {
+.card button[type="submit"]:active {
   background: var(--action-darker);
   border-color: var(--action-darker);
 }
 
-.card button[type='submit']:focus-visible {
+.card button[type="submit"]:focus-visible {
   outline: 1px solid var(--action-focus);
   outline-offset: 1px;
 }
 
-.card button[type='submit']:disabled {
+.card button[type="submit"]:disabled {
   background: var(--disabled-active);
   border-color: var(--disabled-active);
   cursor: default;
@@ -259,9 +259,9 @@ body {
   gap: var(--spacing-tiny);
 }
 
-.card input[aria-invalid='true'],
-.card select[aria-invalid='true'],
-.card textarea[aria-invalid='true'] {
+.card input[aria-invalid="true"],
+.card select[aria-invalid="true"],
+.card textarea[aria-invalid="true"] {
   border-color: var(--borders-form-error);
 }
 
@@ -291,7 +291,6 @@ body {
 .block-error {
   color: var(--semantic-negative-main);
 }
-
 
 /* Customer picker ---------------------------------------------------------- */
 .customer-picker {

@@ -1,12 +1,13 @@
-import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
-import type { FieldValues, UseFormSetError } from 'react-hook-form';
-import { setSubmissionError } from '@/sdui/submission/formSubmissionErrors';
-import { SubmissionError } from '@/sdui/submission/submissionError';
+import { useMutation } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import type { FieldValues, UseFormSetError } from "react-hook-form";
+
+import { setSubmissionError } from "@/sdui/submission/formSubmissionErrors";
+import { SubmissionError } from "@/sdui/submission/submissionError";
 import {
-  submitRecordForm,
   type SubmissionTarget,
-} from '@/sdui/submission/submitRecordForm';
+  submitRecordForm,
+} from "@/sdui/submission/submitRecordForm";
 
 function useUnmountSignal(): () => AbortSignal | undefined {
   const controller = useRef<AbortController>(null);
@@ -33,10 +34,12 @@ export function useSubmission(
 
   function onSubmit(values: FieldValues) {
     mutation.mutate(values, {
-      onError: error => {
-        if (error instanceof SubmissionError)
+      onError: (error) => {
+        if (error instanceof SubmissionError) {
           setSubmissionError(setError, error, fieldNames);
-        else console.error('[submission]', error);
+        } else {
+          console.error("[submission]", error);
+        }
       },
     });
   }

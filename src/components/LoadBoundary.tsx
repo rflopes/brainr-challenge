@@ -1,9 +1,10 @@
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { Suspense, type ReactNode } from 'react';
-import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { LoadError } from '@/components/LoadError';
-import { LoadingIndicator } from '@/components/LoadingIndicator';
-import { PermanentError } from '@/utils/permanentError';
+import { QueryErrorResetBoundary } from "@tanstack/react-query";
+import { type ReactNode, Suspense } from "react";
+
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { LoadError } from "@/components/LoadError";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
+import { PermanentError } from "@/utils/permanentError";
 
 interface LoadBoundaryProps {
   errorMessage: string;
@@ -13,7 +14,11 @@ interface LoadBoundaryProps {
 
 const asIs = (fallback: ReactNode) => fallback;
 
-export function LoadBoundary({ errorMessage, fallbackLayout = asIs, children }: LoadBoundaryProps) {
+export function LoadBoundary({
+  errorMessage,
+  fallbackLayout = asIs,
+  children,
+}: LoadBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
@@ -29,7 +34,9 @@ export function LoadBoundary({ errorMessage, fallbackLayout = asIs, children }: 
             )
           }
         >
-          <Suspense fallback={fallbackLayout(<LoadingIndicator />)}>{children}</Suspense>
+          <Suspense fallback={fallbackLayout(<LoadingIndicator />)}>
+            {children}
+          </Suspense>
         </ErrorBoundary>
       )}
     </QueryErrorResetBoundary>

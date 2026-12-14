@@ -7,29 +7,40 @@
 // Treat this folder as "the backend": your frontend code should talk to it
 // only through HTTP (fetch), never by importing from it.
 
-import { matchPath } from 'react-router';
-import { db } from '@/mock-server/db';
-import { DEFAULT_CUSTOMER } from '@/mock-server/customers';
-import { routes, type MockResponse } from '@/mock-server/routes';
+import { matchPath } from "react-router";
+
+import { DEFAULT_CUSTOMER } from "@/mock-server/customers";
+import { db } from "@/mock-server/db";
+import { type MockResponse, routes } from "@/mock-server/routes";
 
 export interface MockServerOptions {
   latencyMs?: number;
 }
 
 function resolveUrl(input: RequestInfo | URL): URL {
-  const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  const base = globalThis.location?.origin ?? 'http://localhost';
+  let raw: string;
+  if (typeof input === "string") {
+    raw = input;
+  } else {
+    raw = input instanceof URL ? input.href : input.url;
+  }
+  const base = globalThis.location?.origin ?? "http://localhost";
   return new URL(raw, base);
 }
 
-async function readBody(input: RequestInfo | URL, init?: RequestInit): Promise<unknown> {
+async function readBody(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<unknown> {
   let text: string | undefined;
-  if (typeof init?.body === 'string') {
+  if (typeof init?.body === "string") {
     text = init.body;
   } else if (input instanceof Request) {
     text = await input.text();
   }
-  if (!text) return undefined;
+  if (!text) {
+    return undefined;
+  }
   try {
     return JSON.parse(text);
   } catch {
@@ -38,34 +49,47 @@ async function readBody(input: RequestInfo | URL, init?: RequestInit): Promise<u
 }
 
 function readCustomerId(input: RequestInfo | URL, init?: RequestInit): string {
-  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-  return headers.get('X-Customer-Id') || DEFAULT_CUSTOMER;
+  const headers = new Headers(
+    init?.headers ?? (input instanceof Request ? input.headers : undefined),
+  );
+  return headers.get("X-Customer-Id") || DEFAULT_CUSTOMER;
 }
 
 function toResponse({ status, body }: MockResponse): Response {
   const hasBody = body !== undefined && status !== 204;
   return new Response(hasBody ? JSON.stringify(body) : null, {
     status,
-    headers: hasBody ? { 'Content-Type': 'application/json' } : {},
+    headers: hasBody ? { "Content-Type": "application/json" } : {},
   });
 }
 
 let installed = false;
 
-export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): void {
-  if (installed) return;
+export function installMockServer({
+  latencyMs = 400,
+}: MockServerOptions = {}): void {
+  if (installed) {
+    return;
+  }
   installed = true;
 
-  const realFetch = globalThis.fetch?.bind(globalThis);
+  const realFetch = globalThis.fetch.bind(globalThis);
 
-  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
     const url = resolveUrl(input);
-    if (!url.pathname.startsWith('/api/')) {
-      if (!realFetch) throw new TypeError('fetch is not available');
+    if (!url.pathname.startsWith("/api/")) {
+      if (!realFetch) {
+        throw new TypeError("fetch is not available");
+      }
       return realFetch(input, init);
     }
 
-    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
     const body = await readBody(input, init);
 
     if (latencyMs > 0) {
@@ -73,15 +97,24 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
     }
 
     if (db.outages.has(url.pathname)) {
-      return toResponse({ status: 503, body: { message: 'Service unavailable' } });
+      return toResponse({
+        status: 503,
+        body: { message: "Service unavailable" },
+      });
     }
 
     const match = routes
       .filter((r) => r.method === method)
-      .map((route) => ({ route, pathMatch: matchPath(route.path, url.pathname) }))
+      .map((route) => ({
+        route,
+        pathMatch: matchPath(route.path, url.pathname),
+      }))
       .find(({ pathMatch }) => pathMatch !== null);
     if (!match?.pathMatch) {
-      return toResponse({ status: 404, body: { message: `No route for ${method} ${url.pathname}` } });
+      return toResponse({
+        status: 404,
+        body: { message: `No route for ${method} ${url.pathname}` },
+      });
     }
 
     try {
@@ -96,8 +129,11 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
         }),
       );
     } catch (error) {
-      console.error('[mock-server]', error);
-      return toResponse({ status: 500, body: { message: 'Internal server error' } });
+      console.error("[mock-server]", error);
+      return toResponse({
+        status: 500,
+        body: { message: "Internal server error" },
+      });
     }
   };
 }

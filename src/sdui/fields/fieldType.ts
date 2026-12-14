@@ -1,16 +1,17 @@
-import { createElement, type ComponentType, type ReactElement } from 'react';
-import { z } from 'zod';
+import { type ComponentType, createElement, type ReactElement } from "react";
+import { z } from "zod";
+
 import type {
   FieldDefinition,
   ValidationRuleName,
-} from '@/sdui/fields/fieldDefinition';
-import { resolveValue } from '@/sdui/tokens/valueTokens';
-import { parseResult, type Result } from '@/utils/result';
+} from "@/sdui/fields/fieldDefinition";
+import { resolveValue } from "@/sdui/tokens/valueTokens";
+import { parseResult, type Result } from "@/utils/result";
 
 export interface FieldAriaAttributes {
-  'aria-required': boolean;
-  'aria-invalid': boolean;
-  'aria-describedby': string | undefined;
+  "aria-required": boolean;
+  "aria-invalid": boolean;
+  "aria-describedby": string | undefined;
 }
 
 export interface FieldComponentProps<Props> {
@@ -45,21 +46,23 @@ function unsupportedValidationRules(
   supported: readonly ValidationRuleName[],
 ): string[] {
   return Object.keys(definition.validation).filter(
-    rule => !supported.some(name => name === rule),
+    (rule) => !supported.some((name) => name === rule),
   );
 }
 
 export function registerFieldType<Props extends object>(
   fieldType: FieldType<Props>,
 ): RegisteredFieldType {
-  return definition => {
+  return (definition) => {
     const invalidField = `Invalid Field "${definition.name}"`;
     const parsedProps = parseResult(
       fieldType.propsSchema,
       definition.props ?? {},
       invalidField,
     );
-    if (!parsedProps.ok) return parsedProps;
+    if (!parsedProps.ok) {
+      return parsedProps;
+    }
 
     const unsupportedRules = unsupportedValidationRules(
       definition,
@@ -68,7 +71,7 @@ export function registerFieldType<Props extends object>(
     if (unsupportedRules.length > 0) {
       return {
         ok: false,
-        error: `${invalidField}: ${definition.type} does not support validation ${unsupportedRules.join(', ')}`,
+        error: `${invalidField}: ${definition.type} does not support validation ${unsupportedRules.join(", ")}`,
       };
     }
 
@@ -79,7 +82,9 @@ export function registerFieldType<Props extends object>(
         resolveValue(definition.defaultValue),
         `${invalidField} defaultValue`,
       );
-      if (!defaultValue.ok) return defaultValue;
+      if (!defaultValue.ok) {
+        return defaultValue;
+      }
     }
 
     return {
@@ -87,7 +92,7 @@ export function registerFieldType<Props extends object>(
       value: {
         definition,
         valueSchema,
-        render: ariaAttributes =>
+        render: (ariaAttributes) =>
           createElement(fieldType.component, {
             field: definition,
             props: parsedProps.value,

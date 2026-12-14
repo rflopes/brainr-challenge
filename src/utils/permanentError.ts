@@ -1,3 +1,3 @@
 export class PermanentError extends Error {
-  override name = 'PermanentError';
+  override name = "PermanentError";
 }

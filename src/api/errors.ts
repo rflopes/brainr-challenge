@@ -1,8 +1,9 @@
-import { z } from 'zod';
-import { PermanentError } from '@/utils/permanentError';
+import { z } from "zod";
+
+import { PermanentError } from "@/utils/permanentError";
 
 export class HttpError extends Error {
-  override name = 'HttpError';
+  override name = "HttpError";
 
   constructor(
     request: string,
@@ -14,7 +15,7 @@ export class HttpError extends Error {
 }
 
 export class InvalidResponseError extends PermanentError {
-  override name = 'InvalidResponseError';
+  override name = "InvalidResponseError";
 
   constructor(subject: string, error: z.ZodError) {
     super(`Invalid ${subject}:\n${z.prettifyError(error)}`);

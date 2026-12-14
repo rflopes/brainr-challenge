@@ -23,7 +23,7 @@ The terms below come from the glossary in [`CONTEXT.md`](CONTEXT.md).
 - **Navigation.** `GET /api/screens` returns the ordered list of Screens. Each Screen has its own URL (`/:id`), handled by react-router ([ADR-0004](docs/adr/0004-server-driven-navigation-with-react-router.md)).
 - **Page Definition.** `GET /api/screens/:id` returns everything a Screen shows, as a flat list of **Blocks** ([ADR-0002](docs/adr/0002-page-definition-flat-list-of-blocks.md)).
   - Each Block has a `type` that picks a **Block Type** from a registry: `heading`, `notice` or `form`.
-  - An **Record Form** Block lists **Fields**. Each Field has a **Field Type** (`number`, `date`, `select`, `text`, `textarea`) and a shape with separate `validation`, `props` and `defaultValue`. Dynamic defaults use **Value Tokens** such as `{ "$token": "today" }` ([ADR-0007](docs/adr/0007-field-shape-and-value-tokens.md)).
+  - A **Record Form** Block lists **Fields**. Each Field has a **Field Type** (`number`, `date`, `select`, `text`, `textarea`) and a shape with separate `validation`, `props` and `defaultValue`. Dynamic defaults use **Value Tokens** such as `{ "$token": "today" }` ([ADR-0007](docs/adr/0007-field-shape-and-value-tokens.md)).
 - **Validation at runtime.**
   - The definition is external input and changes without a deployment, so it is validated with zod at two levels ([ADR-0008](docs/adr/0008-runtime-validation-with-zod.md)). The page level checks only the envelope. Each Block and Field Type validates its own props.
   - An unknown Block or Field Type, invalid props, a Field name that is not a plain identifier or is repeated, or a `defaultValue` the Field could not submit, show a visible error in place of that Block ("Unsupported component: chart", `Invalid Block "heading": …`, `Invalid Field "quantity": …`). The rest of the Screen keeps working.
@@ -74,6 +74,8 @@ npm install
 npm run dev        # app at http://localhost:5173
 npm test           # tests (Vitest + Testing Library)
 npm run build      # type check + production build
+npm run check      # lint + format check (Biome)
+npm run validate   # type check + Biome + tests
 ```
 
 ## Trying the demo
@@ -133,6 +135,7 @@ Page Definitions can then declare it in `submit.errorFormat`. A field error with
 | `zod` | Validates the Page Definition, Data Sources and form values at runtime, and infers the TypeScript types from the same schemas, so nothing is duplicated ([ADR-0008](docs/adr/0008-runtime-validation-with-zod.md)). |
 | `@tanstack/react-query` | Caches the Page Definitions and Data Sources and merges identical requests. Through Suspense, it gives each Block its own loading, error and retry state ([ADR-0003](docs/adr/0003-two-requests-data-sources-per-component.md)). |
 | `react-hook-form` + `@hookform/resolvers` | Form state for Fields only known at runtime: one zod value schema per Field Type, server errors set on Fields, focus on the first error ([ADR-0009](docs/adr/0009-react-hook-form-with-value-schema-per-field-type.md)). |
+| `@biomejs/biome` (dev) | Lint and format in one tool, checked by `npm run check` and `npm run validate`. |
 | `react-router` | Gives each server-driven Screen its own URL, with links, history and a "Screen not found" route ([ADR-0004](docs/adr/0004-server-driven-navigation-with-react-router.md)). |
 
 ## Tests

@@ -1,5 +1,6 @@
-import { QueryClient } from '@tanstack/react-query';
-import { HttpError } from '@/api/errors';
+import { QueryClient } from "@tanstack/react-query";
+
+import { HttpError } from "@/api/errors";
 
 interface QueryClientOptions {
   retryDelay?: number;
@@ -8,11 +9,15 @@ interface QueryClientOptions {
 const MAX_RETRIES = 2;
 
 export function shouldRetry(failureCount: number, error: unknown): boolean {
-  const transient = error instanceof TypeError || (error instanceof HttpError && error.status >= 500);
+  const transient =
+    error instanceof TypeError ||
+    (error instanceof HttpError && error.status >= 500);
   return transient && failureCount < MAX_RETRIES;
 }
 
-export function createQueryClient({ retryDelay }: QueryClientOptions = {}): QueryClient {
+export function createQueryClient({
+  retryDelay,
+}: QueryClientOptions = {}): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {

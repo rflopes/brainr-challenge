@@ -1,4 +1,4 @@
-import { ownEntry } from '@/mock-server/customers';
+import { ownEntry } from "@/mock-server/customers";
 
 export interface CustomField {
   name: string;
@@ -29,7 +29,7 @@ interface CustomFieldValues<Field extends CustomField> {
 }
 
 export const BATCH_NUMBER_PATTERN = /^[A-Z]{2}-\d{4}$/;
-export const BATCH_NUMBER_MESSAGE = 'Batch number must look like AB-1234.';
+export const BATCH_NUMBER_MESSAGE = "Batch number must look like AB-1234.";
 
 export const NOTES_MAX_LENGTH = 500;
 export const NOTES_MESSAGE = `Notes must have at most ${NOTES_MAX_LENGTH} characters.`;
@@ -38,20 +38,20 @@ const customFields: Record<string, Partial<CustomFieldsByKind>> = {
   acme: {
     productionOrder: [
       {
-        name: 'batchNumber',
-        label: 'Batch number',
+        name: "batchNumber",
+        label: "Batch number",
         required: true,
-        isValid: value => BATCH_NUMBER_PATTERN.test(value),
+        isValid: (value) => BATCH_NUMBER_PATTERN.test(value),
         message: BATCH_NUMBER_MESSAGE,
-        code: 'INVALID_BATCH_NUMBER',
+        code: "INVALID_BATCH_NUMBER",
       },
     ],
     qualityInspection: [
       {
-        name: 'notes',
-        label: 'Notes',
+        name: "notes",
+        label: "Notes",
         required: false,
-        isValid: value => value.length <= NOTES_MAX_LENGTH,
+        isValid: (value) => value.length <= NOTES_MAX_LENGTH,
         message: NOTES_MESSAGE,
       },
     ],
@@ -59,9 +59,12 @@ const customFields: Record<string, Partial<CustomFieldsByKind>> = {
 };
 
 function errorFor(field: CustomField, value: unknown): string | null {
-  if (value === undefined || value === '')
+  if (value === undefined || value === "") {
     return field.required ? `${field.label} is required.` : null;
-  if (typeof value !== 'string') return `${field.label} must be text.`;
+  }
+  if (typeof value !== "string") {
+    return `${field.label} must be text.`;
+  }
   return field.isValid(value) ? null : field.message;
 }
 
@@ -80,9 +83,11 @@ export function readCustomFields<Kind extends keyof CustomFieldsByKind>(
   for (const field of fields) {
     const value = input[field.name];
     const message = errorFor(field, value);
-    if (message !== null) result.invalid.push({ field, message });
-    else if (typeof value === 'string' && value !== '')
+    if (message !== null) {
+      result.invalid.push({ field, message });
+    } else if (typeof value === "string" && value !== "") {
       result.attributes[field.name] = value;
+    }
   }
 
   return result;

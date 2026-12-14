@@ -1,5 +1,6 @@
-import { z } from 'zod';
-import { valueTokenSchema } from '@/sdui/tokens/valueTokens';
+import { z } from "zod";
+
+import { valueTokenSchema } from "@/sdui/tokens/valueTokens";
 
 function rule<T extends z.ZodType>(value: T) {
   return z.union([value, z.strictObject({ value, message: z.string() })]);
@@ -19,7 +20,11 @@ const validationSchema = z.strictObject({
   max: rule(z.number()).optional(),
   minLength: rule(z.int().nonnegative()).optional(),
   maxLength: rule(z.int().nonnegative()).optional(),
-  pattern: rule(z.string().refine(isValidRegExp, { error: 'Must be a valid regular expression' })).optional(),
+  pattern: rule(
+    z
+      .string()
+      .refine(isValidRegExp, { error: "Must be a valid regular expression" }),
+  ).optional(),
 });
 
 /**
@@ -28,8 +33,10 @@ const validationSchema = z.strictObject({
  */
 const fieldNameSchema = z
   .string()
-  .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, { error: 'Must be a plain identifier (letters, digits and _)' })
-  .refine((name) => name !== 'root', { error: '"root" is reserved' });
+  .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, {
+    error: "Must be a plain identifier (letters, digits and _)",
+  })
+  .refine((name) => name !== "root", { error: '"root" is reserved' });
 
 export const fieldDefinitionSchema = z.strictObject({
   type: z.string(),
@@ -43,4 +50,4 @@ export const fieldDefinitionSchema = z.strictObject({
 
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
 
-export type ValidationRuleName = keyof FieldDefinition['validation'];
+export type ValidationRuleName = keyof FieldDefinition["validation"];

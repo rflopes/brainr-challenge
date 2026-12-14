@@ -1,8 +1,9 @@
-import { z } from 'zod';
-import type { BlockType } from '@/sdui/blocks/blockType';
+import { z } from "zod";
+
+import type { BlockType } from "@/sdui/blocks/blockType";
 
 const propsSchema = z.strictObject({
-  type: z.literal('notice'),
+  type: z.literal("notice"),
   text: z.string().min(1),
 });
 
@@ -16,4 +17,7 @@ function NoticeBlock({ text }: NoticeBlockProps) {
   );
 }
 
-export const noticeBlock: BlockType<NoticeBlockProps> = { propsSchema, component: NoticeBlock };
+export const noticeBlock: BlockType<NoticeBlockProps> = {
+  propsSchema,
+  component: NoticeBlock,
+};

@@ -1,5 +1,6 @@
-import { z } from 'zod';
-import { SubmissionError } from '@/sdui/submission/submissionError';
+import { z } from "zod";
+
+import { SubmissionError } from "@/sdui/submission/submissionError";
 
 interface RefusedResponse {
   status: number;
@@ -13,12 +14,12 @@ interface ErrorEntry {
 
 type ErrorFormatReader = (response: RefusedResponse) => ErrorEntry[];
 
-export const ERROR_FORMATS = ['error-list', 'field-map'] as const;
+export const ERROR_FORMATS = ["error-list", "field-map"] as const;
 
 export type ErrorFormat = (typeof ERROR_FORMATS)[number];
 
 export const GENERIC_SUBMISSION_ERROR =
-  'The submission could not be saved. Please try again.';
+  "The submission could not be saved. Please try again.";
 
 const errorListSchema = z.object({
   errors: z
@@ -56,8 +57,8 @@ const readFieldMap: ErrorFormatReader = ({ status, body }) => {
 };
 
 const readers: Record<ErrorFormat, ErrorFormatReader> = {
-  'error-list': readErrorList,
-  'field-map': readFieldMap,
+  "error-list": readErrorList,
+  "field-map": readFieldMap,
 };
 
 export function genericSubmissionError(): SubmissionError {
@@ -69,16 +70,20 @@ export function toSubmissionError(
   response: RefusedResponse,
   fieldNames: readonly string[],
 ): SubmissionError {
-  if (response.status >= 500) return genericSubmissionError();
+  if (response.status >= 500) {
+    return genericSubmissionError();
+  }
 
   const entries = readers[format](response);
-  if (entries.length === 0) return genericSubmissionError();
+  if (entries.length === 0) {
+    return genericSubmissionError();
+  }
 
   const fieldErrors: Record<string, string[]> = {};
   const generalErrors: string[] = [];
   for (const { field, message } of entries) {
     if (field !== null && fieldNames.includes(field)) {
-      (fieldErrors[field] ??= []).push(message);
+      fieldErrors[field] = [...(fieldErrors[field] ?? []), message];
     } else {
       generalErrors.push(message);
     }

@@ -4,10 +4,12 @@ interface FieldErrorsProps {
 }
 
 export function FieldErrors({ id, messages }: FieldErrorsProps) {
-  if (!messages?.length) return null;
+  if (!messages?.length) {
+    return null;
+  }
   return (
     <span id={id} className="field-error">
-      {messages.join(' ')}
+      {messages.join(" ")}
     </span>
   );
 }

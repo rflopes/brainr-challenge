@@ -1,10 +1,10 @@
-import { apiClient, type SendMethod } from '@/api/apiClient';
-import { HttpError } from '@/api/errors';
+import { apiClient, type SendMethod } from "@/api/apiClient";
+import { HttpError } from "@/api/errors";
 import {
+  type ErrorFormat,
   genericSubmissionError,
   toSubmissionError,
-  type ErrorFormat,
-} from '@/sdui/submission/errorFormats';
+} from "@/sdui/submission/errorFormats";
 
 export interface SubmissionTarget {
   endpoint: string;
@@ -21,10 +21,15 @@ export async function submitRecordForm(
   try {
     await apiClient.send(target.method, target.endpoint, values, signal);
   } catch (error) {
-    if (signal?.aborted) throw error;
-    if (error instanceof HttpError)
+    if (signal?.aborted) {
+      throw error;
+    }
+    if (error instanceof HttpError) {
       throw toSubmissionError(target.errorFormat, error, fieldNames);
-    if (!(error instanceof TypeError)) console.error('[submission]', error);
+    }
+    if (!(error instanceof TypeError)) {
+      console.error("[submission]", error);
+    }
     throw genericSubmissionError();
   }
 }

@@ -1,14 +1,15 @@
-import type { ReactElement } from 'react';
+import type { ReactElement } from "react";
+
 import {
   blockEnvelopeSchema,
-  registerBlockType,
   type RegisteredBlockType,
-} from '@/sdui/blocks/blockType';
-import { formBlock } from '@/sdui/blocks/formBlock';
-import { headingBlock } from '@/sdui/blocks/headingBlock';
-import { noticeBlock } from '@/sdui/blocks/noticeBlock';
-import { ownValue } from '@/utils/ownValue';
-import { parseResult, type Result } from '@/utils/result';
+  registerBlockType,
+} from "@/sdui/blocks/blockType";
+import { formBlock } from "@/sdui/blocks/formBlock";
+import { headingBlock } from "@/sdui/blocks/headingBlock";
+import { noticeBlock } from "@/sdui/blocks/noticeBlock";
+import { ownValue } from "@/utils/ownValue";
+import { parseResult, type Result } from "@/utils/result";
 
 const blockTypes: Record<string, RegisteredBlockType> = {
   heading: registerBlockType(headingBlock),
@@ -17,15 +18,18 @@ const blockTypes: Record<string, RegisteredBlockType> = {
 };
 
 export function renderBlock(block: unknown): Result<ReactElement> {
-  const envelope = parseResult(blockEnvelopeSchema, block, 'Invalid Block');
-  if (!envelope.ok) return envelope;
+  const envelope = parseResult(blockEnvelopeSchema, block, "Invalid Block");
+  if (!envelope.ok) {
+    return envelope;
+  }
 
   const blockType = ownValue(blockTypes, envelope.value.type);
-  if (!blockType)
+  if (!blockType) {
     return {
       ok: false,
       error: `Unsupported component: ${envelope.value.type}`,
     };
+  }
 
   return blockType(envelope.value);
 }

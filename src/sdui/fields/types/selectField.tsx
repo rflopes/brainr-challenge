@@ -1,14 +1,15 @@
-import { useFormContext } from 'react-hook-form';
-import { z } from 'zod';
-import { apiPathSchema } from '@/api/apiPath';
-import { useDataSource } from '@/sdui/dataSource';
-import type { FieldDefinition } from '@/sdui/fields/fieldDefinition';
+import { useFormContext } from "react-hook-form";
+import { z } from "zod";
+
+import { apiPathSchema } from "@/api/apiPath";
+import { useDataSource } from "@/sdui/dataSource";
+import type { FieldDefinition } from "@/sdui/fields/fieldDefinition";
 import type {
   FieldAriaAttributes,
   FieldComponentProps,
   FieldType,
-} from '@/sdui/fields/fieldType';
-import { filledInValue } from '@/sdui/fields/validation';
+} from "@/sdui/fields/fieldType";
+import { filledInValue } from "@/sdui/fields/validation";
 
 const optionSchema = z.strictObject({
   value: z.string().min(1),
@@ -21,9 +22,9 @@ const optionsSchema = z
   .array(optionSchema)
   .min(1)
   .refine(
-    options =>
-      new Set(options.map(option => option.value)).size === options.length,
-    { error: 'Option values must be unique' },
+    (options) =>
+      new Set(options.map((option) => option.value)).size === options.length,
+    { error: "Option values must be unique" },
   );
 
 const dataSourceSchema = z
@@ -40,7 +41,7 @@ const dataSourceSchema = z
           [valueKey]: z.union([z.string(), z.number()]),
           [labelKey]: z.string(),
         })
-        .transform(item => ({
+        .transform((item) => ({
           value: String(item[valueKey]),
           label: String(item[labelKey]),
         })),
@@ -62,7 +63,7 @@ interface SelectInputProps {
   options: readonly SelectOption[];
 }
 
-interface DataSourceSelectProps extends Omit<SelectInputProps, 'options'> {
+interface DataSourceSelectProps extends Omit<SelectInputProps, "options"> {
   dataSource: DataSource;
 }
 
@@ -70,11 +71,13 @@ function valueSchema(
   field: FieldDefinition,
   props: SelectFieldProps,
 ): z.ZodType {
-  if ('dataSource' in props) return filledInValue(field, z.string());
-  const values = props.options.map(option => option.value);
+  if ("dataSource" in props) {
+    return filledInValue(field, z.string());
+  }
+  const values = props.options.map((option) => option.value);
   return filledInValue(
     field,
-    z.string().refine(value => values.includes(value), {
+    z.string().refine((value) => values.includes(value), {
       error: `${field.label} must be one of the options`,
     }),
   );
@@ -85,8 +88,8 @@ function SelectInput({ field, ariaAttributes, options }: SelectInputProps) {
   const hasEmptyChoice = !field.required || field.defaultValue === undefined;
   return (
     <select {...ariaAttributes} {...register(field.name)}>
-      {hasEmptyChoice && <option value='' />}
-      {options.map(option => (
+      {hasEmptyChoice && <option value="" />}
+      {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}
         </option>
@@ -104,7 +107,7 @@ function SelectField({
   props,
   ...input
 }: FieldComponentProps<SelectFieldProps>) {
-  return 'dataSource' in props ? (
+  return "dataSource" in props ? (
     <DataSourceSelect {...input} dataSource={props.dataSource} />
   ) : (
     <SelectInput {...input} options={props.options} />
