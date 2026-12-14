@@ -36,6 +36,15 @@ function productExists(code: unknown): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// GET /api/screens
+// ---------------------------------------------------------------------------
+const listScreens: Route = {
+  method: 'GET',
+  path: '/api/screens',
+  handle: () => ({ status: 200, body: db.screens }),
+};
+
+// ---------------------------------------------------------------------------
 // GET /api/products
 // ---------------------------------------------------------------------------
 const listProducts: Route = {
@@ -168,4 +177,4 @@ const createQualityInspection: Route = {
   },
 };
 
-export const routes: Route[] = [listProducts, createProductionOrder, createQualityInspection];
+export const routes: Route[] = [listScreens, listProducts, createProductionOrder, createQualityInspection];

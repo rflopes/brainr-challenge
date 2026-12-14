@@ -14,6 +14,11 @@ export interface ProductionOrderRecord {
   createdAt: string; // ISO timestamp
 }
 
+export interface Screen {
+  id: string;
+  title: string;
+}
+
 export type InspectionResult = 'APPROVED' | 'REJECTED';
 
 export interface QualityInspectionRecord {
@@ -25,6 +30,7 @@ export interface QualityInspectionRecord {
 }
 
 interface Db {
+  screens: Screen[];
   products: Product[];
   productionOrders: ProductionOrderRecord[];
   qualityInspections: QualityInspectionRecord[];
@@ -32,6 +38,10 @@ interface Db {
 
 function seed(): Db {
   return {
+    screens: [
+      { id: 'production-order', title: 'Production Order' },
+      { id: 'quality-inspection', title: 'Quality Inspection' },
+    ],
     products: [
       { code: 'PRD-A', name: 'Product A' },
       { code: 'PRD-B', name: 'Product B' },

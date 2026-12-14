@@ -3,6 +3,7 @@ import { emptySubmissionError, type SubmissionError } from '@/sdui/submission/er
 import { fieldErrorId, fieldErrorProps } from '@/sdui/submission/fieldErrorProps';
 import { FieldErrors, GeneralErrors } from '@/sdui/submission/SubmissionErrorViews';
 import { submitEntryForm, type SubmissionTarget } from '@/sdui/submission/submitEntryForm';
+import { todayIsoDate } from '@/utils/todayIsoDate';
 
 const PRODUCTS = [
   { code: 'PRD-A', name: 'Product A' },
@@ -15,17 +16,10 @@ const FIELD_NAMES = ['productCode', 'quantity', 'productionDate'] as const;
 
 type FieldName = (typeof FIELD_NAMES)[number];
 
-function today(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
 export function ProductionOrderForm() {
   const [product, setProduct] = useState('PRD-A');
   const [quantity, setQuantity] = useState('100');
-  const [productionDate, setProductionDate] = useState(today());
+  const [productionDate, setProductionDate] = useState(todayIsoDate);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errors, setErrors] = useState<SubmissionError>(emptySubmissionError);

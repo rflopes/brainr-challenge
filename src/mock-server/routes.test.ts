@@ -11,6 +11,18 @@ async function post(path: string, body: unknown) {
   return { status: response.status, body: await response.json() };
 }
 
+describe('GET /api/screens', () => {
+  it('returns the Navigation as an ordered list of Screens', async () => {
+    const response = await fetch('/api/screens');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+      { id: 'production-order', title: 'Production Order' },
+      { id: 'quality-inspection', title: 'Quality Inspection' },
+    ]);
+  });
+});
+
 describe('POST /api/production-orders', () => {
   const valid = { productCode: 'PRD-A', quantity: 100, productionDate: todayIso() };
 

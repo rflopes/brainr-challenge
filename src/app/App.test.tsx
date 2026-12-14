@@ -149,4 +149,80 @@ describe('Navigation', () => {
     expect(await screen.findByLabelText('Quantity')).toBeInTheDocument();
     expect(screen.queryByLabelText('Result')).not.toBeInTheDocument();
   });
+
+  it('shows a loading state while the Navigation loads', async () => {
+    renderApp();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('lists the Screens in the order the server returns them', async () => {
+    renderApp();
+
+    const navigation = await screen.findByRole('navigation');
+    const titles = within(navigation)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(titles).toEqual(['Production Order', 'Quality Inspection']);
+  });
+
+  it('opens the first Screen from the root', async () => {
+    renderApp({ url: '/' });
+
+    expect(await screen.findByRole('heading', { name: 'Production Order' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Production Order' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens a Screen directly from its URL', async () => {
+    renderApp({ url: '/screens/quality-inspection' });
+
+    expect(await screen.findByRole('heading', { name: 'Quality Inspection' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Quality Inspection' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('marks the selected Screen as current after navigating', async () => {
+    const { openScreen } = renderApp();
+
+    await openScreen('Quality Inspection');
+
+    expect(screen.getByRole('link', { name: 'Quality Inspection' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Production Order' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows "Screen not found" for an unknown Screen id', async () => {
+    renderApp({ url: '/screens/unknown' });
+
+    expect(await screen.findByRole('heading', { name: 'Screen not found' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('shows "Screen not found" for a URL outside the Screens', async () => {
+    renderApp({ url: '/unknown/path' });
+
+    expect(await screen.findByRole('heading', { name: 'Screen not found' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+  });
+
+  describe('when the Navigation cannot be loaded', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('shows an error and loads it again on "Try again"', async () => {
+      const realFetch = globalThis.fetch;
+      vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(null, { status: 500 }))
+        .mockImplementation(realFetch);
+      const { user } = renderApp();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The Navigation could not be loaded.');
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByRole('navigation')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Production Order' })).toBeInTheDocument();
+    });
+  });
 });

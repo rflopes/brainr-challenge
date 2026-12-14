@@ -1,4 +1,4 @@
-type RequestMethod = 'POST';
+type RequestMethod = 'GET' | 'POST';
 
 export class HttpError extends Error {
   constructor(
@@ -41,5 +41,6 @@ async function request(method: RequestMethod, path: string, body?: unknown): Pro
 }
 
 export const apiClient = {
+  get: (path: string): Promise<unknown> => request('GET', path),
   post: (path: string, body: unknown): Promise<unknown> => request('POST', path, body),
 };

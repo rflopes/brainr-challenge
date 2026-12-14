@@ -112,6 +112,7 @@ body {
   position: relative;
   font: inherit;
   color: var(--text-main);
+  text-decoration: none;
   background: none;
   border: none;
   padding: var(--spacing-short);
@@ -269,4 +270,8 @@ body {
 .form-errors ul {
   margin: 0;
   padding-left: var(--spacing-short);
+}
+
+.load-error p {
+  margin: 0;
 }

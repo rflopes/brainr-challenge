@@ -105,3 +105,24 @@ Regista uma inspeção de qualidade.
 
 - **404** `{ "message": "No route for <METHOD> <path>" }` quando o endpoint não existe.
 - **500** `{ "message": "Internal server error" }` quando um handler falha.
+
+---
+
+## ADICIONADO
+
+Endpoints acrescentados ao contrato original.
+
+### `GET /api/screens`
+
+Navegação: lista ordenada dos ecrãs disponíveis para o cliente atual. O frontend mostra-os por esta ordem e a raiz abre o primeiro.
+
+**200**
+```json
+[
+  { "id": "production-order", "title": "Production Order" },
+  { "id": "quality-inspection", "title": "Quality Inspection" }
+]
+```
+
+- `id`: identificador estável do ecrã, usado no seu URL (`/screens/:id`).
+- `title`: texto mostrado na navegação.

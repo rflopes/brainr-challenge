@@ -1,3 +1,5 @@
+import { isRecord } from '@/utils/isRecord';
+
 export interface SubmissionError {
   fieldErrors: Record<string, string[]>;
   generalErrors: string[];
@@ -17,10 +19,6 @@ interface ErrorEntry {
 }
 
 type ErrorFormatReader = (response: RefusedResponse) => ErrorEntry[] | null;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 const readErrorList: ErrorFormatReader = ({ body }) => {
   if (!isRecord(body) || !Array.isArray(body.errors)) return null;

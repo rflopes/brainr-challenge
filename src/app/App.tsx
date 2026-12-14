@@ -1,39 +1,61 @@
-import { useState } from "react";
-import { ProductionOrderForm } from "@/features/production-order/ProductionOrderForm";
-import { QualityInspectionForm } from "@/features/quality-inspection/QualityInspectionForm";
+import { QueryErrorResetBoundary } from '@tanstack/react-query';
+import { Suspense } from 'react';
+import { useLocation } from 'react-router';
+import { ErrorBoundary } from '@/app/ErrorBoundary';
+import { LoadError } from '@/app/LoadError';
+import { NavigationBar } from '@/app/NavigationBar';
+import { ScreenRoutes } from '@/app/ScreenRoutes';
 
-type Screen = "production-order" | "quality-inspection";
+function ScreenContent() {
+  const { pathname } = useLocation();
+
+  return (
+    <main className="content">
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            key={pathname}
+            onReset={reset}
+            fallback={(retry) => <LoadError message="The Screen could not be shown." onRetry={retry} />}
+          >
+            <ScreenRoutes />
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
+    </main>
+  );
+}
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>("production-order");
-
   return (
     <div className="layout">
       <header className="shellbar">
         <img className="shellbar-logo" src="/brainr-logo.svg" alt="BRAINR" />
       </header>
 
-      <nav className="tabs">
-        <button
-          type="button"
-          className={screen === "production-order" ? "tab active" : "tab"}
-          onClick={() => setScreen("production-order")}
-        >
-          Production Order
-        </button>
-        <button
-          type="button"
-          className={screen === "quality-inspection" ? "tab active" : "tab"}
-          onClick={() => setScreen("quality-inspection")}
-        >
-          Quality Inspection
-        </button>
-      </nav>
-
-      <main className="content">
-        {screen === "production-order" && <ProductionOrderForm />}
-        {screen === "quality-inspection" && <QualityInspectionForm />}
-      </main>
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            onReset={reset}
+            fallback={(retry) => (
+              <main className="content">
+                <LoadError message="The Navigation could not be loaded." onRetry={retry} />
+              </main>
+            )}
+          >
+            <Suspense
+              fallback={
+                <main className="content">
+                  <p role="status">Loading…</p>
+                </main>
+              }
+            >
+              <NavigationBar />
+              <ScreenContent />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
     </div>
   );
 }
