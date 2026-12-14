@@ -242,3 +242,31 @@ body {
   margin: 0;
   color: var(--text-main);
 }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-tiny);
+}
+
+.card input[aria-invalid='true'],
+.card select[aria-invalid='true'] {
+  border-color: var(--borders-form-error);
+}
+
+.field-error {
+  font-size: var(--text-300);
+  color: var(--semantic-negative-main);
+}
+
+.form-errors {
+  padding: var(--spacing-x-short) var(--spacing-short);
+  border-radius: var(--corner-radius-medium);
+  background: var(--semantic-negative-light);
+  color: var(--semantic-negative-main);
+}
+
+.form-errors ul {
+  margin: 0;
+  padding-left: var(--spacing-short);
+}

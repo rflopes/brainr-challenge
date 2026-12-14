@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { todayIso } from '@/mock-server/db';
 import { renderApp } from '@/test/renderApp';
 
@@ -16,7 +16,7 @@ describe('Production Order', () => {
     expect(screen.getByLabelText('Production date')).toHaveValue(todayIso());
   });
 
-  it('shows an error and keeps the values when the submission is refused', async () => {
+  it('shows a capacity error next to Quantity and keeps the values', async () => {
     const { user, openScreen } = renderApp();
     await openScreen('Production Order');
 
@@ -25,12 +25,44 @@ describe('Production Order', () => {
     await user.type(quantity, '6000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    // Today's generic message; to be tightened to the field-level error later.
-    expect(await screen.findByText(/error saving/i)).toBeInTheDocument();
+    expect(await screen.findByText('Quantity exceeds the plant capacity (5000).')).toBeInTheDocument();
+    expect(screen.getByLabelText('Quantity')).toHaveAccessibleDescription('Quantity exceeds the plant capacity (5000).');
+    expect(screen.getByLabelText('Quantity')).toBeInvalid();
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Product')).toHaveDisplayValue('Product A');
     expect(screen.getByLabelText('Quantity')).toHaveValue(6000);
     expect(screen.getByLabelText('Production date')).toHaveValue(todayIso());
+  });
+
+  it('shows a past-date error next to Production date', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+
+    const productionDate = await screen.findByLabelText('Production date');
+    await user.clear(productionDate);
+    await user.type(productionDate, '2000-01-01');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Production date cannot be in the past.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Production date')).toHaveAccessibleDescription(
+      'Production date cannot be in the past.',
+    );
+    expect(screen.getByLabelText('Production date')).toHaveValue('2000-01-01');
+  });
+
+  it('shows a Conflict at the form level for a duplicate product and date', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await user.click(save);
+    await screen.findByText('Saved');
+    await user.click(save);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('listitem')).toHaveTextContent(/already exists for this product/);
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Quantity')).toHaveValue(100);
   });
 });
 
@@ -47,7 +79,7 @@ describe('Quality Inspection', () => {
     expect(screen.getByLabelText('Inspection date')).toHaveValue(todayIso());
   });
 
-  it('shows an error and keeps the values when the submission is refused', async () => {
+  it('shows a future-date error next to Inspection date and keeps the values', async () => {
     const { user, openScreen } = renderApp();
     await openScreen('Quality Inspection');
 
@@ -56,12 +88,50 @@ describe('Quality Inspection', () => {
     await user.type(inspectionDate, '2999-01-01');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    // Today's generic message; to be tightened to the field-level error later.
-    expect(await screen.findByText(/error saving/i)).toBeInTheDocument();
+    expect(await screen.findByText('Inspection date cannot be in the future.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Inspection date')).toHaveAccessibleDescription(
+      'Inspection date cannot be in the future.',
+    );
+    expect(screen.getByLabelText('Inspection date')).toBeInvalid();
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Product')).toHaveDisplayValue('Product B');
     expect(screen.getByLabelText('Result')).toHaveDisplayValue('Approved');
     expect(screen.getByLabelText('Inspection date')).toHaveValue('2999-01-01');
+  });
+
+  it('shows a Conflict at the form level for a duplicate product and date', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await user.click(save);
+    await screen.findByText('Saved');
+    await user.click(save);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already has an inspection/);
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Result')).toHaveDisplayValue('Approved');
+  });
+});
+
+describe('Submission failures', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows a generic error and keeps the values when the network is down', async () => {
+    const { user, openScreen } = renderApp();
+    await openScreen('Production Order');
+    const quantity = await screen.findByLabelText('Quantity');
+    await user.clear(quantity);
+    await user.type(quantity, '250');
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The submission could not be saved. Please try again.');
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Quantity')).toHaveValue(250);
   });
 });
 
