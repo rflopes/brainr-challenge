@@ -1,6 +1,6 @@
 // Executable documentation of the backend contract (see docs/api.md).
 import { describe, expect, it } from 'vitest';
-import { todayIso } from './db';
+import { todayIso } from '@/mock-server/db';
 
 async function post(path: string, body: unknown) {
   const response = await fetch(path, {

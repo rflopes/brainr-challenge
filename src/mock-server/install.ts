@@ -7,7 +7,7 @@
 // Treat this folder as "the backend": your frontend code should talk to it
 // only through HTTP (fetch), never by importing from it.
 
-import { routes, type MockResponse } from './routes';
+import { routes, type MockResponse } from '@/mock-server/routes';
 
 export interface MockServerOptions {
   latencyMs?: number;

@@ -5,7 +5,7 @@
 // different times, so their error formats differ. This is a known legacy
 // inconsistency of the backend and is not expected to change soon.
 
-import { db, nextId, todayIso, type InspectionResult } from './db';
+import { db, nextId, todayIso, type InspectionResult } from '@/mock-server/db';
 
 export interface MockResponse {
   status: number;

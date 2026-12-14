@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ProductionOrderForm } from "../features/production-order/ProductionOrderForm";
-import { QualityInspectionForm } from "../features/quality-inspection/QualityInspectionForm";
+import { ProductionOrderForm } from "@/features/production-order/ProductionOrderForm";
+import { QualityInspectionForm } from "@/features/quality-inspection/QualityInspectionForm";
 
 type Screen = "production-order" | "quality-inspection";
 

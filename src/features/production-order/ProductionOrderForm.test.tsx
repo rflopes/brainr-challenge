@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ProductionOrderForm } from './ProductionOrderForm';
+import { ProductionOrderForm } from '@/features/production-order/ProductionOrderForm';
 
 describe('ProductionOrderForm', () => {
   it('saves a production order', async () => {
