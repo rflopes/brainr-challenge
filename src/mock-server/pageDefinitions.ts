@@ -37,4 +37,43 @@ export const pageDefinitions: Record<string, unknown> = {
       },
     ],
   },
+  'quality-inspection': {
+    blocks: [
+      { type: 'heading', text: 'Quality Inspection' },
+      {
+        type: 'form',
+        submit: { endpoint: '/api/quality-inspections', method: 'POST', errorFormat: 'field-map' },
+        fields: [
+          {
+            type: 'select',
+            name: 'productCode',
+            label: 'Product',
+            required: true,
+            defaultValue: 'PRD-B',
+            props: { dataSource: { endpoint: '/api/products', valueKey: 'code', labelKey: 'name' } },
+          },
+          {
+            type: 'select',
+            name: 'result',
+            label: 'Result',
+            required: true,
+            defaultValue: 'APPROVED',
+            props: {
+              options: [
+                { value: 'APPROVED', label: 'Approved' },
+                { value: 'REJECTED', label: 'Rejected' },
+              ],
+            },
+          },
+          {
+            type: 'date',
+            name: 'inspectionDate',
+            label: 'Inspection date',
+            required: true,
+            defaultValue: { $token: 'today' },
+          },
+        ],
+      },
+    ],
+  },
 };

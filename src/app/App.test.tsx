@@ -112,6 +112,40 @@ describe('Quality Inspection', () => {
     expect(screen.getByLabelText('Inspection date')).toHaveValue(todayIso());
   });
 
+  it('offers the products from the server and the fixed results', async () => {
+    const { openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+
+    const product = await screen.findByLabelText('Product');
+    expect(within(product).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Product A',
+      'Product B',
+      'Product C',
+    ]);
+    const result = screen.getByLabelText('Result');
+    expect(within(result).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Approved',
+      'Rejected',
+    ]);
+  });
+
+  it('saves a rejected inspection', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { user, openScreen } = renderApp();
+    await openScreen('Quality Inspection');
+
+    await user.selectOptions(await screen.findByLabelText('Result'), 'Rejected');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    const [submission] = fetchSpy.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(JSON.parse(String(submission?.[1]?.body))).toEqual({
+      productCode: 'PRD-B',
+      result: 'REJECTED',
+      inspectionDate: todayIso(),
+    });
+  });
+
   it('shows a future-date error next to Inspection date and keeps the values', async () => {
     const { user, openScreen } = renderApp();
     await openScreen('Quality Inspection');

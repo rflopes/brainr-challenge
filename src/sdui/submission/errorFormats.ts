@@ -57,10 +57,6 @@ const readers: Record<ErrorFormat, ErrorFormatReader> = {
   'field-map': readFieldMap,
 };
 
-export function emptySubmissionError(): SubmissionError {
-  return { fieldErrors: {}, generalErrors: [] };
-}
-
 export function genericSubmissionError(): SubmissionError {
   return { fieldErrors: {}, generalErrors: [GENERIC_SUBMISSION_ERROR] };
 }
@@ -76,7 +72,7 @@ export function toSubmissionError(
   const entries = read(response);
   if (!entries) return genericSubmissionError();
 
-  const result = { ...emptySubmissionError() };
+  const result: SubmissionError = { fieldErrors: {}, generalErrors: [] };
   for (const { field, message } of entries) {
     if (field !== null && fieldNames.includes(field)) {
       (result.fieldErrors[field] ??= []).push(message);

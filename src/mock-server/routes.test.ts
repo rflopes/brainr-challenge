@@ -42,6 +42,43 @@ describe('GET /api/screens/:id', () => {
     ]);
   });
 
+  it('returns the Quality Inspection Page Definition', async () => {
+    const response = await fetch('/api/screens/quality-inspection');
+
+    expect(response.status).toBe(200);
+    const page = await response.json();
+    expect(page.blocks.map((block: { type: string }) => block.type)).toEqual(['heading', 'form']);
+    expect(page.blocks[1].submit).toEqual({
+      endpoint: '/api/quality-inspections',
+      method: 'POST',
+      errorFormat: 'field-map',
+    });
+    const [productCode, result, inspectionDate] = page.blocks[1].fields;
+    expect(productCode).toMatchObject({
+      name: 'productCode',
+      type: 'select',
+      defaultValue: 'PRD-B',
+      props: { dataSource: { endpoint: '/api/products', valueKey: 'code', labelKey: 'name' } },
+    });
+    expect(result).toMatchObject({
+      name: 'result',
+      type: 'select',
+      defaultValue: 'APPROVED',
+      props: {
+        options: [
+          { value: 'APPROVED', label: 'Approved' },
+          { value: 'REJECTED', label: 'Rejected' },
+        ],
+      },
+    });
+    expect(inspectionDate).toMatchObject({
+      name: 'inspectionDate',
+      type: 'date',
+      defaultValue: { $token: 'today' },
+    });
+    expect(page.blocks[1].fields).toHaveLength(3);
+  });
+
   it('returns 404 for an unknown Screen', async () => {
     const response = await fetch('/api/screens/unknown');
 

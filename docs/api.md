@@ -173,6 +173,24 @@ Definição de página de um ecrã: tudo o que o ecrã mostra, como uma lista or
 }
 ```
 
+O ecrã `quality-inspection` tem a mesma forma: um `heading` e um `form` que submete para `/api/quality-inspections` com `errorFormat: "field-map"`. Os campos são `productCode` (`select` com o `dataSource` dos produtos, por omissão `PRD-B`), `result` (`select` com opções fixas, por omissão `APPROVED`) e `inspectionDate` (`date`, por omissão a data de hoje):
+
+```json
+{
+  "type": "select",
+  "name": "result",
+  "label": "Result",
+  "required": true,
+  "defaultValue": "APPROVED",
+  "props": {
+    "options": [
+      { "value": "APPROVED", "label": "Approved" },
+      { "value": "REJECTED", "label": "Rejected" }
+    ]
+  }
+}
+```
+
 **404**: o ecrã não existe.
 ```json
 { "message": "Screen unknown not found" }
@@ -191,6 +209,8 @@ Definição de página de um ecrã: tudo o que o ecrã mostra, como uma lista or
 - `validation`: regras `min`, `max`, `minLength`, `maxLength` e `pattern`. Cada regra é um valor ou `{ value, message }`, com a mensagem a mostrar.
 - `props`: propriedades específicas do tipo:
   - `number`: `step`.
-  - `select`: `dataSource`, com o `endpoint` de onde vêm as opções e as chaves do valor (`valueKey`) e do texto (`labelKey`).
+  - `select`: as opções vêm de uma de duas fontes, nunca das duas:
+    - `dataSource`, com o `endpoint` de onde vêm as opções e as chaves do valor (`valueKey`) e do texto (`labelKey`);
+    - `options`, uma lista fixa e não vazia de `{ value, label }`, com valores sem repetições.
 
 Os endpoints de `submit` e `dataSource` têm de ser caminhos relativos que começam por `/api/`.

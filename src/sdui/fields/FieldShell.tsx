@@ -1,7 +1,7 @@
 import { useFormContext } from 'react-hook-form';
 import type { PreparedField } from '@/sdui/fields/fieldType';
 import { FieldErrors } from '@/sdui/submission/SubmissionErrorViews';
-import { fieldErrorId } from '@/sdui/submission/fieldErrorProps';
+import { fieldErrorId } from '@/sdui/fields/fieldErrorId';
 
 interface FieldShellProps {
   field: PreparedField;
