@@ -8,6 +8,7 @@
 // only through HTTP (fetch), never by importing from it.
 
 import { matchPath } from 'react-router';
+import { db } from '@/mock-server/db';
 import { routes, type MockResponse } from '@/mock-server/routes';
 
 export interface MockServerOptions {
@@ -63,6 +64,10 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
 
     if (latencyMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, latencyMs));
+    }
+
+    if (db.outages.has(url.pathname)) {
+      return toResponse({ status: 503, body: { message: 'Service unavailable' } });
     }
 
     const match = routes

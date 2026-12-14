@@ -1,3 +1,5 @@
+import { apiPathSchema } from '@/api/apiPathSchema';
+
 type RequestMethod = 'GET' | 'POST';
 
 export class HttpError extends Error {
@@ -13,7 +15,7 @@ export class HttpError extends Error {
 }
 
 function assertApiPath(path: string): void {
-  if (!path.startsWith('/api/')) {
+  if (!apiPathSchema.safeParse(path).success) {
     throw new Error(`Refusing to request a path outside /api/: ${path}`);
   }
 }

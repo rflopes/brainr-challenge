@@ -7,12 +7,18 @@ export interface BlockType<Props extends object> {
   component: ComponentType<Props>;
 }
 
-export type RegisteredBlockType = (block: unknown) => Result<ReactElement>;
+export interface BlockEnvelope {
+  type: string;
+}
+
+export type RegisteredBlockType = (block: BlockEnvelope) => Result<ReactElement>;
 
 export function registerBlockType<Props extends object>(blockType: BlockType<Props>): RegisteredBlockType {
   return (block) => {
     const props = blockType.propsSchema.safeParse(block);
-    if (!props.success) return { ok: false, error: z.prettifyError(props.error) };
+    if (!props.success) {
+      return { ok: false, error: `Invalid Block "${block.type}": ${z.prettifyError(props.error)}` };
+    }
     return { ok: true, value: createElement(blockType.component, props.data) };
   };
 }

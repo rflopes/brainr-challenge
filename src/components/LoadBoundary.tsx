@@ -6,14 +6,21 @@ import { LoadingIndicator } from '@/components/LoadingIndicator';
 
 interface LoadBoundaryProps {
   errorMessage: string;
+  /** Shows a failure that "Try again" cannot fix; return null to show the retryable error instead. */
+  renderPermanentError?: (error: unknown) => ReactNode | null;
   children: ReactNode;
 }
 
-export function LoadBoundary({ errorMessage, children }: LoadBoundaryProps) {
+export function LoadBoundary({ errorMessage, renderPermanentError, children }: LoadBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <ErrorBoundary onReset={reset} fallback={(retry) => <LoadError message={errorMessage} onRetry={retry} />}>
+        <ErrorBoundary
+          onReset={reset}
+          fallback={(retry, error) =>
+            renderPermanentError?.(error) ?? <LoadError message={errorMessage} onRetry={retry} />
+          }
+        >
           <Suspense fallback={<LoadingIndicator />}>{children}</Suspense>
         </ErrorBoundary>
       )}

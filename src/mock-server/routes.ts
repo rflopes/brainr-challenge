@@ -6,7 +6,6 @@
 // inconsistency of the backend and is not expected to change soon.
 
 import { db, nextId, todayIso, type InspectionResult } from '@/mock-server/db';
-import { pageDefinitions } from '@/mock-server/pageDefinitions';
 
 export interface MockResponse {
   status: number;
@@ -54,7 +53,7 @@ const getPageDefinition: Route = {
   path: '/api/screens/:id',
   handle: ({ params }) => {
     const id = params.id ?? '';
-    const page = Object.hasOwn(pageDefinitions, id) ? pageDefinitions[id] : undefined;
+    const page = Object.hasOwn(db.pageDefinitions, id) ? db.pageDefinitions[id] : undefined;
     if (!page) return { status: 404, body: { message: `Screen ${id} not found` } };
     return { status: 200, body: page };
   },

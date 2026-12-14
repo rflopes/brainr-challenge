@@ -32,11 +32,11 @@ type DataSource = z.infer<typeof dataSourceSchema>;
 
 type SelectOption = z.infer<typeof optionSchema>;
 
-function toOptions(data: unknown, { valueKey, labelKey }: DataSource): SelectOption[] {
+function dataSourceOptionsSchema({ valueKey, labelKey }: DataSource): z.ZodType<SelectOption[]> {
   const option = z
     .looseObject({ [valueKey]: z.union([z.string(), z.number()]), [labelKey]: z.string() })
     .transform((item) => ({ value: String(item[valueKey]), label: String(item[labelKey]) }));
-  return z.array(option).parse(data);
+  return z.array(option);
 }
 
 function valueSchema(field: FieldDefinition): z.ZodType {
@@ -69,8 +69,8 @@ interface DataSourceSelectProps {
 }
 
 function DataSourceSelect({ field, dataSource, attributes }: DataSourceSelectProps) {
-  const data = useDataSource(dataSource.endpoint);
-  const options = useMemo(() => toOptions(data, dataSource), [data, dataSource]);
+  const schema = useMemo(() => dataSourceOptionsSchema(dataSource), [dataSource]);
+  const options = useDataSource(dataSource.endpoint, schema);
   return <SelectInput field={field} options={options} attributes={attributes} />;
 }
 

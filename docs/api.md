@@ -213,4 +213,4 @@ O ecrã `quality-inspection` tem a mesma forma: um `heading` e um `form` que sub
     - `dataSource`, com o `endpoint` de onde vêm as opções e as chaves do valor (`valueKey`) e do texto (`labelKey`);
     - `options`, uma lista fixa e não vazia de `{ value, label }`, com valores sem repetições.
 
-Os endpoints de `submit` e `dataSource` têm de ser caminhos relativos que começam por `/api/`.
+Os endpoints de `submit` e `dataSource` têm de ser caminhos relativos que começam por `/api/`, sem `..` (nem codificado, como `%2e%2e`), barras invertidas, query string ou outro domínio. Um endpoint que não cumpra isto torna a definição do bloco inválida, e o bloco mostra o erro.

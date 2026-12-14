@@ -272,6 +272,15 @@ body {
   padding-left: var(--spacing-short);
 }
 
-.load-error p {
+.load-error p,
+.block-error p {
   margin: 0;
+}
+
+.block-error {
+  color: var(--semantic-negative-main);
+}
+
+.block-error p {
+  white-space: pre-line;
 }
